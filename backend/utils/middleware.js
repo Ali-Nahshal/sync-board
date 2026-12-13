@@ -36,16 +36,8 @@ const errorHandler = (error, request, response, next) => {
   next(error);
 };
 
-const socketMiddleware = (io) => {
-  return (req, res, next) => {
-    req.io = io;
-    next();
-  };
-};
-
 module.exports = {
   requestLogger,
   unknownEndpoint,
   errorHandler,
-  socketMiddleware,
 };
