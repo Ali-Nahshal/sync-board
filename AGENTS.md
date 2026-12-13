@@ -2,7 +2,7 @@
 
 Single source of truth for hardening + deploying this project. If it isn't written down here, it isn't part of the plan.
 
-- **Repo:** `https://github.com/Eng-Nhshl/sync-board`
+- **Repo:** `https://github.com/Ali-Nahshal/sync-board`
 - **Stack:** React 19 + Vite + Redux + Tailwind v4 + Socket.io / Express + Mongoose + Socket.io
 - **Target hosting:** Render **Free** web service + external keep-alive ping
 - **Last updated:** 2026-12-13
@@ -40,20 +40,21 @@ git config --global pull.ff only
 
 ## Status board
 
-| Phase | Branch | What it delivers | Status |
-|---|---|---|---|
-| 0 | `chore/ci` | GitHub Actions CI + PR gate | ✅ done & merged |
-| 0.5 | — | Protect `main` (required `ci` check) | ⬜ **NOT DONE** |
-| 1 | `chore/build-pipeline` | Build into backend, `/health`, env validation, same-origin socket, Render config | ⬜ next |
-| 2 | `feat/auth-backend` | Users + cookie JWT + register/login/me | ⬜ |
-| 3 | `feat/board-access` | Board owner/members + authorization | ⬜ |
-| 4 | `fix/realtime` | Socket auth, rooms, broadcasts, reconnect | ⬜ |
-| 5 | `feat/security` | Zod validation, headers, rate limits, origin check | ⬜ |
-| 6 | `feat/ui-complete` | Login/register, routing, task edit, priority, sharing, UX | ⬜ |
-| 7 | `test/coverage` | Backend + frontend tests, CI test jobs | ⬜ |
-| 8 | `docs/launch` | Render settings, env vars, keep-alive, runbook, smoke test | ⬜ |
+| Phase | Branch                 | What it delivers                                                                 | Status           |
+| ----- | ---------------------- | -------------------------------------------------------------------------------- | ---------------- |
+| 0     | `chore/ci`             | GitHub Actions CI + PR gate                                                      | ✅ done & merged |
+| 0.5   | —                      | Protect `main` (required `ci` check)                                             | ✅ done & merged |
+| 1     | `chore/build-pipeline` | Build into backend, `/health`, env validation, same-origin socket, Render config | ✅ done & merged |
+| 2     | `feat/auth-backend`    | Users + cookie JWT + register/login/me                                           | ⬜ next          |
+| 3     | `feat/board-access`    | Board owner/members + authorization                                              | ⬜               |
+| 4     | `fix/realtime`         | Socket auth, rooms, broadcasts, reconnect                                        | ⬜               |
+| 5     | `feat/security`        | Zod validation, headers, rate limits, origin check                               | ⬜               |
+| 6     | `feat/ui-complete`     | Login/register, routing, task edit, priority, sharing, UX                        | ⬜               |
+| 7     | `test/coverage`        | Backend + frontend tests, CI test jobs                                           | ⬜               |
+| 8     | `docs/launch`          | Render settings, env vars, keep-alive, runbook, smoke test                       | ⬜               |
 
 **Current state facts (verified):**
+
 - You are on `main`, clean, at `221cdf9`.
 - `.github/workflows/ci.yml` exists and passes (checks: `backend`, `frontend`, `ci`).
 - `main` is **not protected** (GitHub API returns 404). Anyone can push to it right now.
@@ -77,28 +78,28 @@ git config --global pull.ff only
 
 These are the real bugs; the phases exist to eliminate them.
 
-| # | Problem | Where | Fixed in |
-|---|---|---|---|
-| 1 | Socket URL hardcoded to `http://localhost:3001` (and baked into the built bundle) | `frontend/src/components/Board.jsx:16` | Phase 1 |
-| 2 | Socket CORS pinned to `http://localhost:5173` | `backend/index.js:13` | Phase 1 |
-| 3 | No `/health` endpoint | — | Phase 1 |
-| 4 | `backend/dist` committed, stale, contains orphaned assets | `backend/dist/*` | Phase 1 |
-| 5 | Build is manual; no frontend build in deploy path | `backend/package.json`, Render | Phase 1 |
-| 6 | Adding a task doesn't update UI unless the socket works | `AddTask.jsx:13` | Phases 1 + 4 |
-| 7 | Task delete never syncs (`task_deleted` has no server handler) | `Board.jsx:61`, `controllers/boards.js` | Phase 4 |
-| 8 | Switching boards never leaves the old socket room | `Board.jsx:28` | Phases 1 + 4 |
-| 9 | No room re-join after reconnect (Render sleep/restart) | `Board.jsx:28-31` | Phases 1 + 4 |
-| 10 | Board/column create & board delete not broadcast | `controllers/boards.js` | Phase 3/4 |
-| 11 | `PUT /api/boards/:id` unvalidated, can wipe columns | `controllers/boards.js:76` | Phase 3/5 |
-| 12 | No task edit, no column rename/delete, no board rename | frontend | Phase 6 |
-| 13 | `priority` field unused | `AddTask.jsx` | Phase 6 |
-| 14 | App refetches all boards whenever active board changes | `App.jsx:15-22` | Phase 6 |
-| 15 | No auth; anyone can read/delete all boards | whole app | Phases 2/3 |
-| 16 | Open CORS, no rate limits, no headers | `app.js`, `middleware.js` | Phases 1/5 |
-| 17 | Mongo failure only logs; server looks healthy | `app.js:14-21` | Phase 1 |
-| 18 | Junk deps `npx`, `init`; unused `@tanstack/react-query` | `frontend/package.json` | Phase 1 |
-| 19 | `100vh !important` / `100vw` mobile issues | `index.css:9-17` | Phase 6 |
-| 20 | Wrong page title/favicon; no tests; no `engines` | misc | Phases 1/6/7 |
+| #   | Problem                                                                           | Where                                   | Fixed in     |
+| --- | --------------------------------------------------------------------------------- | --------------------------------------- | ------------ |
+| 1   | Socket URL hardcoded to `http://localhost:3001` (and baked into the built bundle) | `frontend/src/components/Board.jsx:16`  | Phase 1      |
+| 2   | Socket CORS pinned to `http://localhost:5173`                                     | `backend/index.js:13`                   | Phase 1      |
+| 3   | No `/health` endpoint                                                             | —                                       | Phase 1      |
+| 4   | `backend/dist` committed, stale, contains orphaned assets                         | `backend/dist/*`                        | Phase 1      |
+| 5   | Build is manual; no frontend build in deploy path                                 | `backend/package.json`, Render          | Phase 1      |
+| 6   | Adding a task doesn't update UI unless the socket works                           | `AddTask.jsx:13`                        | Phases 1 + 4 |
+| 7   | Task delete never syncs (`task_deleted` has no server handler)                    | `Board.jsx:61`, `controllers/boards.js` | Phase 4      |
+| 8   | Switching boards never leaves the old socket room                                 | `Board.jsx:28`                          | Phases 1 + 4 |
+| 9   | No room re-join after reconnect (Render sleep/restart)                            | `Board.jsx:28-31`                       | Phases 1 + 4 |
+| 10  | Board/column create & board delete not broadcast                                  | `controllers/boards.js`                 | Phase 3/4    |
+| 11  | `PUT /api/boards/:id` unvalidated, can wipe columns                               | `controllers/boards.js:76`              | Phase 3/5    |
+| 12  | No task edit, no column rename/delete, no board rename                            | frontend                                | Phase 6      |
+| 13  | `priority` field unused                                                           | `AddTask.jsx`                           | Phase 6      |
+| 14  | App refetches all boards whenever active board changes                            | `App.jsx:15-22`                         | Phase 6      |
+| 15  | No auth; anyone can read/delete all boards                                        | whole app                               | Phases 2/3   |
+| 16  | Open CORS, no rate limits, no headers                                             | `app.js`, `middleware.js`               | Phases 1/5   |
+| 17  | Mongo failure only logs; server looks healthy                                     | `app.js:14-21`                          | Phase 1      |
+| 18  | Junk deps `npx`, `init`; unused `@tanstack/react-query`                           | `frontend/package.json`                 | Phase 1      |
+| 19  | `100vh !important` / `100vw` mobile issues                                        | `index.css:9-17`                        | Phase 6      |
+| 20  | Wrong page title/favicon; no tests; no `engines`                                  | misc                                    | Phases 1/6/7 |
 
 ---
 
@@ -111,7 +112,7 @@ No further action.
 
 ---
 
-## Phase 0.5 — Protect `main` ⬜ DO THIS NOW
+## Phase 0.5 — Protect `main` ✅ DONE
 
 Branch protection is the only thing that actually prevents direct pushes. It is currently **off**.
 
@@ -141,13 +142,13 @@ $json = @'
   "required_conversation_resolution": true
 }
 '@
-$json | gh api -X PUT repos/Eng-Nhshl/sync-board/branches/main/protection --input -
+$json | gh api -X PUT repos/Ali-Nahshal/sync-board/branches/main/protection --input -
 ```
 
 **Verify:**
 
 ```bash
-gh api repos/Eng-Nhshl/sync-board/branches/main/protection --jq '.required_status_checks.contexts'
+gh api repos/Ali-Nahshal/sync-board/rules/branches/main --jq '.[].type'
 # -> ["ci"]
 ```
 
@@ -155,7 +156,7 @@ gh api repos/Eng-Nhshl/sync-board/branches/main/protection --jq '.required_statu
 
 ---
 
-# Phase 1 — Build/serve foundation ⬜
+# Phase 1 — Build/serve foundation ✅ DONE
 
 **Branch:** `chore/build-pipeline`
 
@@ -236,7 +237,9 @@ require("dotenv").config();
 const { z } = require("zod");
 
 const schema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
   PORT: z.coerce.number().default(3001),
   MONGODB_URI: z.string().min(1),
   JWT_SECRET: z.string().min(32),
@@ -264,7 +267,9 @@ const logger = require("./utils/logger");
 async function connectDB() {
   mongoose.set("strictQuery", false);
   try {
-    await mongoose.connect(config.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+    await mongoose.connect(config.MONGODB_URI, {
+      serverSelectionTimeoutMS: 10000,
+    });
     logger.info("connected to MongoDB");
   } catch (err) {
     logger.error("MongoDB connection failed:", err.message);
@@ -421,7 +426,9 @@ registerSocketHandlers(io);
 
 (async () => {
   await connectDB();
-  server.listen(config.PORT, () => logger.info(`Server running on port ${config.PORT}`));
+  server.listen(config.PORT, () =>
+    logger.info(`Server running on port ${config.PORT}`),
+  );
 })();
 
 async function shutdown() {
@@ -597,18 +604,18 @@ Push → PR → wait for `ci` → merge → delete branch → sync `main`.
 
 ## 1.15 Update the existing Render service (after merge)
 
-| Setting | Value |
-|---|---|
-| Root Directory | **empty / repo root** (if it was `backend`, build will fail) |
-| Build Command | `npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci` |
-| Start Command | `npm --prefix backend start` |
-| Health Check Path | `/health` |
-| Auto-Deploy | Yes |
-| `NODE_VERSION` | `22` |
-| `NODE_ENV` | `production` |
-| `JWT_SECRET` | 48-byte hex |
-| `CLIENT_ORIGIN` | `https://<your-app>.onrender.com` |
-| `MONGODB_URI` | existing Atlas URI (rotate password) |
+| Setting           | Value                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| Root Directory    | **empty / repo root** (if it was `backend`, build will fail)                             |
+| Build Command     | `npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci` |
+| Start Command     | `npm --prefix backend start`                                                             |
+| Health Check Path | `/health`                                                                                |
+| Auto-Deploy       | Yes                                                                                      |
+| `NODE_VERSION`    | `22`                                                                                     |
+| `NODE_ENV`        | `production`                                                                             |
+| `JWT_SECRET`      | 48-byte hex                                                                              |
+| `CLIENT_ORIGIN`   | `https://<your-app>.onrender.com`                                                        |
+| `MONGODB_URI`     | existing Atlas URI (rotate password)                                                     |
 
 - [ ] Settings updated
 - [ ] Manual deploy succeeds
@@ -647,7 +654,13 @@ const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
   {
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
     name: { type: String, trim: true, maxlength: 60 },
     passwordHash: { type: String, required: true },
   },
@@ -712,15 +725,19 @@ const cookieOptions = {
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
-const sign = (user) => jwt.sign({ sub: user.id }, config.JWT_SECRET, { expiresIn: "7d" });
+const sign = (user) =>
+  jwt.sign({ sub: user.id }, config.JWT_SECRET, { expiresIn: "7d" });
 
 router.post("/register", async (req, res) => {
   const { email, password, name } = req.body;
   if (!email || typeof password !== "string" || password.length < 8) {
-    return res.status(400).json({ error: "email and 8+ char password required" });
+    return res
+      .status(400)
+      .json({ error: "email and 8+ char password required" });
   }
   const exists = await User.exists({ email: String(email).toLowerCase() });
-  if (exists) return res.status(409).json({ error: "email already registered" });
+  if (exists)
+    return res.status(409).json({ error: "email already registered" });
 
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await User.create({ email, name, passwordHash });
@@ -736,7 +753,10 @@ router.post("/login", async (req, res) => {
 });
 
 router.post("/logout", (_req, res) => {
-  res.clearCookie("sb_session", { ...cookieOptions, maxAge: undefined }).status(204).end();
+  res
+    .clearCookie("sb_session", { ...cookieOptions, maxAge: undefined })
+    .status(204)
+    .end();
 });
 
 router.get("/me", requireAuth, (req, res) => res.json(req.user));
@@ -828,8 +848,10 @@ function requireBoardAccess(mode = "read") {
     const isOwner = board.owner.toString() === uid;
     const member = board.members.find((m) => m.user.toString() === uid);
 
-    if (!isOwner && !member) return res.status(403).json({ error: "forbidden" });
-    if (mode === "owner" && !isOwner) return res.status(403).json({ error: "forbidden" });
+    if (!isOwner && !member)
+      return res.status(403).json({ error: "forbidden" });
+    if (mode === "owner" && !isOwner)
+      return res.status(403).json({ error: "forbidden" });
     if (mode === "write" && !isOwner && member?.role !== "editor") {
       return res.status(403).json({ error: "forbidden" });
     }
@@ -914,113 +936,146 @@ boardsRouter.delete("/:id", requireBoardAccess("owner"), async (req, res) => {
 });
 
 // Add column
-boardsRouter.post("/:id/columns", requireBoardAccess("write"), async (req, res) => {
-  const { title } = req.body;
-  if (!title) return res.status(400).json({ error: "title missing" });
+boardsRouter.post(
+  "/:id/columns",
+  requireBoardAccess("write"),
+  async (req, res) => {
+    const { title } = req.body;
+    if (!title) return res.status(400).json({ error: "title missing" });
 
-  req.board.columns.push({ title, tasks: [] });
-  await req.board.save();
-  broadcast(req, req.board);
-  res.status(201).json(req.board.columns[req.board.columns.length - 1]);
-});
+    req.board.columns.push({ title, tasks: [] });
+    await req.board.save();
+    broadcast(req, req.board);
+    res.status(201).json(req.board.columns[req.board.columns.length - 1]);
+  },
+);
 
 // Rename column
-boardsRouter.patch("/:id/columns/:columnId", requireBoardAccess("write"), async (req, res) => {
-  const column = findColumn(req.board, req.params.columnId);
-  if (!column) return res.status(404).json({ error: "column not found" });
-  if (!req.body.title) return res.status(400).json({ error: "title missing" });
+boardsRouter.patch(
+  "/:id/columns/:columnId",
+  requireBoardAccess("write"),
+  async (req, res) => {
+    const column = findColumn(req.board, req.params.columnId);
+    if (!column) return res.status(404).json({ error: "column not found" });
+    if (!req.body.title)
+      return res.status(400).json({ error: "title missing" });
 
-  column.title = req.body.title;
-  await req.board.save();
-  broadcast(req, req.board);
-  res.json(req.board);
-});
+    column.title = req.body.title;
+    await req.board.save();
+    broadcast(req, req.board);
+    res.json(req.board);
+  },
+);
 
 // Delete column
-boardsRouter.delete("/:id/columns/:columnId", requireBoardAccess("write"), async (req, res) => {
-  const column = findColumn(req.board, req.params.columnId);
-  if (!column) return res.status(404).json({ error: "column not found" });
+boardsRouter.delete(
+  "/:id/columns/:columnId",
+  requireBoardAccess("write"),
+  async (req, res) => {
+    const column = findColumn(req.board, req.params.columnId);
+    if (!column) return res.status(404).json({ error: "column not found" });
 
-  column.deleteOne();
-  await req.board.save();
-  broadcast(req, req.board);
-  res.status(204).end();
-});
+    column.deleteOne();
+    await req.board.save();
+    broadcast(req, req.board);
+    res.status(204).end();
+  },
+);
 
 // Add task
-boardsRouter.post("/:id/columns/:columnId/tasks", requireBoardAccess("write"), async (req, res) => {
-  const { content, priority } = req.body;
-  const column = findColumn(req.board, req.params.columnId);
-  if (!column) return res.status(404).json({ error: "column not found" });
-  if (!content) return res.status(400).json({ error: "content missing" });
+boardsRouter.post(
+  "/:id/columns/:columnId/tasks",
+  requireBoardAccess("write"),
+  async (req, res) => {
+    const { content, priority } = req.body;
+    const column = findColumn(req.board, req.params.columnId);
+    if (!column) return res.status(404).json({ error: "column not found" });
+    if (!content) return res.status(400).json({ error: "content missing" });
 
-  column.tasks.push({ content, priority });
-  await req.board.save();
-  broadcast(req, req.board);
-  res.status(201).json(req.board);
-});
+    column.tasks.push({ content, priority });
+    await req.board.save();
+    broadcast(req, req.board);
+    res.status(201).json(req.board);
+  },
+);
 
 // Edit task
-boardsRouter.patch("/:id/columns/:columnId/tasks/:taskId", requireBoardAccess("write"), async (req, res) => {
-  const column = findColumn(req.board, req.params.columnId);
-  if (!column) return res.status(404).json({ error: "column not found" });
+boardsRouter.patch(
+  "/:id/columns/:columnId/tasks/:taskId",
+  requireBoardAccess("write"),
+  async (req, res) => {
+    const column = findColumn(req.board, req.params.columnId);
+    if (!column) return res.status(404).json({ error: "column not found" });
 
-  const task = column.tasks.id(req.params.taskId);
-  if (!task) return res.status(404).json({ error: "task not found" });
+    const task = column.tasks.id(req.params.taskId);
+    if (!task) return res.status(404).json({ error: "task not found" });
 
-  if (typeof req.body.content === "string") task.content = req.body.content;
-  if (req.body.priority) task.priority = req.body.priority;
+    if (typeof req.body.content === "string") task.content = req.body.content;
+    if (req.body.priority) task.priority = req.body.priority;
 
-  await req.board.save();
-  broadcast(req, req.board);
-  res.json(req.board);
-});
+    await req.board.save();
+    broadcast(req, req.board);
+    res.json(req.board);
+  },
+);
 
 // Delete task
-boardsRouter.delete("/:id/columns/:columnId/tasks/:taskId", requireBoardAccess("write"), async (req, res) => {
-  const column = findColumn(req.board, req.params.columnId);
-  if (!column) return res.status(404).json({ error: "column not found" });
+boardsRouter.delete(
+  "/:id/columns/:columnId/tasks/:taskId",
+  requireBoardAccess("write"),
+  async (req, res) => {
+    const column = findColumn(req.board, req.params.columnId);
+    if (!column) return res.status(404).json({ error: "column not found" });
 
-  const task = column.tasks.id(req.params.taskId);
-  if (!task) return res.status(404).json({ error: "task not found" });
+    const task = column.tasks.id(req.params.taskId);
+    if (!task) return res.status(404).json({ error: "task not found" });
 
-  task.deleteOne();
-  await req.board.save();
-  broadcast(req, req.board);
-  res.status(204).end();
-});
+    task.deleteOne();
+    await req.board.save();
+    broadcast(req, req.board);
+    res.status(204).end();
+  },
+);
 
 // Add member (owner)
-boardsRouter.post("/:id/members", requireBoardAccess("owner"), async (req, res) => {
-  const { email } = req.body;
-  if (!email) return res.status(400).json({ error: "email missing" });
+boardsRouter.post(
+  "/:id/members",
+  requireBoardAccess("owner"),
+  async (req, res) => {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ error: "email missing" });
 
-  const user = await User.findOne({ email: String(email).toLowerCase() });
-  if (!user) return res.status(404).json({ error: "user not registered" });
+    const user = await User.findOne({ email: String(email).toLowerCase() });
+    if (!user) return res.status(404).json({ error: "user not registered" });
 
-  const uid = user._id.toString();
-  if (req.board.owner.toString() === uid) {
-    return res.status(409).json({ error: "owner is already a member" });
-  }
-  if (req.board.members.some((m) => m.user.toString() === uid)) {
-    return res.status(409).json({ error: "already a member" });
-  }
+    const uid = user._id.toString();
+    if (req.board.owner.toString() === uid) {
+      return res.status(409).json({ error: "owner is already a member" });
+    }
+    if (req.board.members.some((m) => m.user.toString() === uid)) {
+      return res.status(409).json({ error: "already a member" });
+    }
 
-  req.board.members.push({ user: user._id, role: "editor" });
-  await req.board.save();
-  broadcast(req, req.board);
-  res.status(201).json(req.board);
-});
+    req.board.members.push({ user: user._id, role: "editor" });
+    await req.board.save();
+    broadcast(req, req.board);
+    res.status(201).json(req.board);
+  },
+);
 
 // Remove member (owner)
-boardsRouter.delete("/:id/members/:userId", requireBoardAccess("owner"), async (req, res) => {
-  req.board.members = req.board.members.filter(
-    (m) => m.user.toString() !== req.params.userId,
-  );
-  await req.board.save();
-  broadcast(req, req.board);
-  res.status(204).end();
-});
+boardsRouter.delete(
+  "/:id/members/:userId",
+  requireBoardAccess("owner"),
+  async (req, res) => {
+    req.board.members = req.board.members.filter(
+      (m) => m.user.toString() !== req.params.userId,
+    );
+    await req.board.save();
+    broadcast(req, req.board);
+    res.status(204).end();
+  },
+);
 
 module.exports = boardsRouter;
 ```
@@ -1160,7 +1215,11 @@ function registerSocketHandlers(io) {
 
         const [task] = sourceCol.tasks.splice(source.index, 1);
         if (!task) return ack?.({ error: "bad index" });
-        destCol.tasks.splice(Math.min(destination.index, destCol.tasks.length), 0, task);
+        destCol.tasks.splice(
+          Math.min(destination.index, destCol.tasks.length),
+          0,
+          task,
+        );
 
         await board.save();
         io.to(`board:${boardId}`).emit("board_updated", board.toJSON());
@@ -1235,7 +1294,9 @@ const validate = (schema) => (req, res, next) => {
     query: req.query,
   });
   if (!parsed.success) {
-    return res.status(400).json({ error: "invalid request", details: parsed.error.flatten() });
+    return res
+      .status(400)
+      .json({ error: "invalid request", details: parsed.error.flatten() });
   }
   req.validated = parsed.data;
   next();
@@ -1277,7 +1338,12 @@ app.use(
 
 app.use(
   "/api/auth",
-  rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false }),
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+  }),
 );
 ```
 
@@ -1376,7 +1442,10 @@ const api = axios.create({ baseURL: "/api", withCredentials: true });
 api.interceptors.response.use(
   (r) => r,
   (error) => {
-    if (error.response?.status === 401 && !location.pathname.startsWith("/login")) {
+    if (
+      error.response?.status === 401 &&
+      !location.pathname.startsWith("/login")
+    ) {
       window.location.assign("/login");
     }
     return Promise.reject(error);
@@ -1607,14 +1676,14 @@ PR → `ci` → merge.
 
 # Appendix A — Environment variables
 
-| Key | Local | Render |
-|---|---|---|
-| `NODE_ENV` | `development` | `production` |
-| `PORT` | `3001` | provided by Render (don't set) |
-| `MONGODB_URI` | Atlas/local URI | Atlas URI (rotated) |
-| `JWT_SECRET` | 48-byte hex | 48-byte hex |
-| `CLIENT_ORIGIN` | `http://localhost:5173` | `https://<app>.onrender.com` |
-| `NODE_VERSION` | — | `22` |
+| Key             | Local                   | Render                         |
+| --------------- | ----------------------- | ------------------------------ |
+| `NODE_ENV`      | `development`           | `production`                   |
+| `PORT`          | `3001`                  | provided by Render (don't set) |
+| `MONGODB_URI`   | Atlas/local URI         | Atlas URI (rotated)            |
+| `JWT_SECRET`    | 48-byte hex             | 48-byte hex                    |
+| `CLIENT_ORIGIN` | `http://localhost:5173` | `https://<app>.onrender.com`   |
+| `NODE_VERSION`  | —                       | `22`                           |
 
 Generate a secret:
 
@@ -1626,26 +1695,26 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
 # Appendix B — API surface (target)
 
-| Method | Route | Access |
-|---|---|---|
-| POST | `/api/auth/register` | public |
-| POST | `/api/auth/login` | public |
-| POST | `/api/auth/logout` | public |
-| GET | `/api/auth/me` | auth |
-| GET | `/api/boards` | auth (filtered) |
-| POST | `/api/boards` | auth |
-| GET | `/api/boards/:id` | member |
-| PATCH | `/api/boards/:id` | owner |
-| DELETE | `/api/boards/:id` | owner |
-| POST | `/api/boards/:id/columns` | editor |
-| PATCH | `/api/boards/:id/columns/:columnId` | editor |
-| DELETE | `/api/boards/:id/columns/:columnId` | editor |
-| POST | `/api/boards/:id/columns/:columnId/tasks` | editor |
-| PATCH | `/api/boards/:id/columns/:columnId/tasks/:taskId` | editor |
-| DELETE | `/api/boards/:id/columns/:columnId/tasks/:taskId` | editor |
-| POST | `/api/boards/:id/members` | owner |
-| DELETE | `/api/boards/:id/members/:userId` | owner |
-| GET | `/health` | public |
+| Method | Route                                             | Access          |
+| ------ | ------------------------------------------------- | --------------- |
+| POST   | `/api/auth/register`                              | public          |
+| POST   | `/api/auth/login`                                 | public          |
+| POST   | `/api/auth/logout`                                | public          |
+| GET    | `/api/auth/me`                                    | auth            |
+| GET    | `/api/boards`                                     | auth (filtered) |
+| POST   | `/api/boards`                                     | auth            |
+| GET    | `/api/boards/:id`                                 | member          |
+| PATCH  | `/api/boards/:id`                                 | owner           |
+| DELETE | `/api/boards/:id`                                 | owner           |
+| POST   | `/api/boards/:id/columns`                         | editor          |
+| PATCH  | `/api/boards/:id/columns/:columnId`               | editor          |
+| DELETE | `/api/boards/:id/columns/:columnId`               | editor          |
+| POST   | `/api/boards/:id/columns/:columnId/tasks`         | editor          |
+| PATCH  | `/api/boards/:id/columns/:columnId/tasks/:taskId` | editor          |
+| DELETE | `/api/boards/:id/columns/:columnId/tasks/:taskId` | editor          |
+| POST   | `/api/boards/:id/members`                         | owner           |
+| DELETE | `/api/boards/:id/members/:userId`                 | owner           |
+| GET    | `/health`                                         | public          |
 
 ---
 
@@ -1735,7 +1804,7 @@ cd backend && npm start
 curl http://localhost:3001/health
 
 # Verify protection
-gh api repos/Eng-Nhshl/sync-board/branches/main/protection --jq '.required_status_checks.contexts'
+gh api repos/Ali-Nahshal/sync-board/rules/branches/main --jq '.[].type'
 ```
 
 ---
