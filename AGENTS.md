@@ -49,7 +49,7 @@ git config --global pull.ff only
 | 3     | `feat/board-access`    | Board owner/members + authorization                                              | ✅ done & merged |
 | 4     | `fix/realtime`         | Socket auth, rooms, broadcasts, reconnect                                        | ✅ done & merged |
 | 5     | `feat/security`        | Zod validation, headers, rate limits, origin check                               | ✅ done & merged |
-| 6     | `feat/ui-complete`     | Login/register, routing, task edit, priority, sharing, UX                        | ⬜               |
+| 6     | `feat/ui-complete`     | Login/register, routing, task edit, priority, sharing, UX                        | ✅ done & merged |
 | 7     | `test/coverage`        | Backend + frontend tests, CI test jobs                                           | ⬜               |
 | 8     | `docs/launch`          | Render settings, env vars, keep-alive, runbook, smoke test                       | ⬜               |
 
@@ -1387,7 +1387,7 @@ PR → `ci` → merge.
 
 ---
 
-# Phase 6 — Frontend completeness ⬜
+# Phase 6 — Frontend completeness ✅ DONE
 
 **Branch:** `feat/ui-complete`
 
