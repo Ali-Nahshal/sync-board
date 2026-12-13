@@ -222,6 +222,13 @@ boardsRouter.post(
     req.board.members.push({ user: user._id, role });
     await req.board.save();
     broadcast(req, req.board);
+
+    req.app.get("io")?.to(`user:${uid}`).emit("membership_changed", {
+      boardId: req.board.id,
+      title: req.board.title,
+      action: "added",
+    });
+
     res.status(201).json(req.board);
   },
 );
@@ -236,6 +243,17 @@ boardsRouter.delete(
     );
     await req.board.save();
     broadcast(req, req.board);
+
+    const io = req.app.get("io");
+    const userId = req.params.userId;
+
+    io?.in(`user:${userId}`).socketsLeave(`board:${req.board.id}`);
+    io?.to(`user:${userId}`).emit("membership_changed", {
+      boardId: req.board.id,
+      title: req.board.title,
+      action: "removed",
+    });
+
     res.status(204).end();
   },
 );

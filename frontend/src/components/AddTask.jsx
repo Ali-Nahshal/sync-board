@@ -2,30 +2,49 @@ import { useState } from "react";
 import { useDispatch } from "react-redux";
 import boardService from "../services/boards";
 import { setBoard } from "../store/boardSlice";
+import { addToast } from "../store/toastSlice";
+
+const priorities = ["low", "medium", "high"];
 
 const AddTask = ({ boardId, columnId }) => {
   const dispatch = useDispatch();
   const [text, setText] = useState("");
+  const [priority, setPriority] = useState("medium");
   const [isAdding, setIsAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const handleAdd = async (e) => {
-    e.preventDefault();
-    if (!text.trim()) return;
+  const handleAdd = async (event) => {
+    if (event) event.preventDefault();
+    if (!text.trim() || busy) return;
 
-    const board = await boardService.addTask(boardId, columnId, {
-      content: text.trim(),
-    });
+    setBusy(true);
 
-    dispatch(setBoard(board));
-    setText("");
-    setIsAdding(false);
+    try {
+      const board = await boardService.addTask(boardId, columnId, {
+        content: text.trim(),
+        priority,
+      });
+      dispatch(setBoard(board));
+      setText("");
+      setPriority("medium");
+      setIsAdding(false);
+    } catch (error) {
+      dispatch(
+        addToast(
+          error?.response?.data?.error ?? "Could not add the card.",
+          "error",
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (!isAdding) {
     return (
       <button
         onClick={() => setIsAdding(true)}
-        className="w-full cursor-pointer text-left p-2 mt-2 text-slate-400 hover:bg-slate-700 hover:text-slate-200 rounded-lg transition-colors text-sm font-medium"
+        className="mt-2 w-full cursor-pointer rounded-lg p-2 text-left text-sm font-medium text-slate-400 transition-colors hover:bg-slate-700 hover:text-slate-200"
       >
         + Add a card
       </button>
@@ -37,27 +56,43 @@ const AddTask = ({ boardId, columnId }) => {
       <textarea
         autoFocus
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(event) => setText(event.target.value)}
         placeholder="Enter a title for this card..."
-        className="w-full bg-slate-700 text-slate-100 p-3 rounded-lg border border-blue-500 outline-none text-sm resize-none shadow-inner"
+        className="w-full resize-none rounded-lg border border-blue-500 bg-slate-700 p-3 text-sm text-slate-100 shadow-inner outline-none"
         rows="3"
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            handleAdd(e);
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            handleAdd(event);
           }
         }}
       />
-      <div className="flex gap-2 mt-2">
+
+      <div className="mt-2 flex items-center gap-2">
+        <select
+          value={priority}
+          onChange={(event) => setPriority(event.target.value)}
+          title="Priority"
+          className="rounded-md border border-slate-600 bg-slate-700 px-2 py-1.5 text-xs text-slate-200 outline-none"
+        >
+          {priorities.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+
         <button
           type="submit"
-          className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-md text-sm font-bold transition-colors"
+          disabled={busy}
+          className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-bold text-white transition-colors hover:bg-blue-500 disabled:opacity-60"
         >
           Add card
         </button>
+
         <button
           type="button"
           onClick={() => setIsAdding(false)}
-          className="text-slate-400 hover:text-slate-200 px-3 py-1.5 text-sm"
+          className="px-3 py-1.5 text-sm text-slate-400 hover:text-slate-200"
         >
           Cancel
         </button>

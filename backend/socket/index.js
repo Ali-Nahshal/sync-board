@@ -36,13 +36,17 @@ function registerSocketHandlers(io) {
   });
 
   io.on("connection", (socket) => {
+    socket.join(`user:${socket.userId}`);
+
     socket.on("join_board", async (boardId, ack) => {
       try {
         const access = await getAccess(boardId, socket.userId);
         if (!access) return ack?.({ error: "forbidden" });
 
         for (const room of socket.rooms) {
-          if (room !== socket.id) socket.leave(room);
+          if (room !== socket.id && room !== `user:${socket.userId}`) {
+            socket.leave(room);
+          }
         }
         socket.join(`board:${boardId}`);
         ack?.({ ok: true });

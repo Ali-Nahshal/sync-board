@@ -48,8 +48,8 @@ git config --global pull.ff only
 | 2     | `feat/auth-backend`    | Users + cookie JWT + register/login/me                                           | ✅ done & merged |
 | 3     | `feat/board-access`    | Board owner/members + authorization                                              | ✅ done & merged |
 | 4     | `fix/realtime`         | Socket auth, rooms, broadcasts, reconnect                                        | ✅ done & merged |
-| 5     | `feat/security`        | Zod validation, headers, rate limits, origin check                               | ⬜               |
-| 6     | `feat/ui-complete`     | Login/register, routing, task edit, priority, sharing, UX                        | ⬜               |
+| 5     | `feat/security`        | Zod validation, headers, rate limits, origin check                               | ✅ done & merged |
+| 6     | `feat/ui-complete`     | Login/register, routing, task edit, priority, sharing, UX                        | ✅ done & merged |
 | 7     | `test/coverage`        | Backend + frontend tests, CI test jobs                                           | ⬜               |
 | 8     | `docs/launch`          | Render settings, env vars, keep-alive, runbook, smoke test                       | ⬜               |
 
@@ -1266,7 +1266,7 @@ PR → `ci` → merge.
 
 ---
 
-# Phase 5 — Validation, headers, limits ⬜
+# Phase 5 — Validation, headers, limits ✅ DONE
 
 **Branch:** `feat/security`
 
@@ -1387,7 +1387,7 @@ PR → `ci` → merge.
 
 ---
 
-# Phase 6 — Frontend completeness ⬜
+# Phase 6 — Frontend completeness ✅ DONE
 
 **Branch:** `feat/ui-complete`
 
@@ -1455,8 +1455,8 @@ api.interceptors.response.use(
 export default api;
 ```
 
-- [ ] `services/boards.js` and `services/auth.js` use `api`
-- [ ] No component calls `axios` directly
+- [x] `services/boards.js` and `services/auth.js` use `api`
+- [x] No component calls `axios` directly
 
 ## 6.3 Auth state
 
@@ -1465,9 +1465,9 @@ export default api;
 - `{ user, status }` where `status` is `loading | authenticated | anonymous`
 - actions/thunks: `fetchMe`, `login`, `register`, `logout`
 
-- [ ] On app boot, call `GET /api/auth/me`
-- [ ] Show a splash while `status === "loading"`
-- [ ] Logout clears state and redirects to `/login`
+- [x] On app boot, call `GET /api/auth/me`
+- [x] Show a splash while `status === "loading"`
+- [x] Logout clears state and redirects to `/login`
 
 ## 6.4 Routing — `main.jsx` / `App.jsx`
 
@@ -1483,26 +1483,26 @@ export default api;
 </Routes>
 ```
 
-- [ ] Unauthenticated users are redirected to `/login`
-- [ ] `Workspace` contains the current nav + board layout
-- [ ] Active board id comes from the URL where possible
+- [x] Unauthenticated users are redirected to `/login`
+- [x] `Workspace` contains the current nav + board layout
+- [x] Active board id comes from the URL where possible
 
 ## 6.5 Features (README parity)
 
-- [ ] **Edit task** (inline or modal) → `PATCH .../tasks/:taskId`
-- [ ] **Priority** select on create/edit + colored badge on the card
-- [ ] **Column rename** → `PATCH .../columns/:columnId`
-- [ ] **Column delete** (with confirm) → `DELETE .../columns/:columnId`
-- [ ] **Board rename** → `PATCH /api/boards/:id`
-- [ ] **Share panel** (owner only): member list, add by email, remove
-- [ ] **ConfirmDialog** replaces `window.confirm`
-- [ ] **Toasts** replace `alert`
-- [ ] **Loading / error / empty states** for every fetch
-- [ ] **ErrorBoundary** around the board
-- [ ] **Optimistic updates** with rollback on API failure
-- [ ] Fix `App.jsx` effect: don't refetch all boards when the active board changes
-- [ ] `100dvh` instead of `100vh !important`; remove `100vw`; responsive nav/drawer
-- [ ] Real `<title>Sync Board</title>` + favicon; remove unused `react.svg`
+- [x] **Edit task** (inline or modal) → `PATCH .../tasks/:taskId`
+- [x] **Priority** select on create/edit + colored badge on the card
+- [x] **Column rename** → `PATCH .../columns/:columnId`
+- [x] **Column delete** (with confirm) → `DELETE .../columns/:columnId`
+- [x] **Board rename** → `PATCH /api/boards/:id`
+- [x] **Share panel** (owner only): member list, add by email, remove
+- [x] **ConfirmDialog** replaces `window.confirm`
+- [x] **Toasts** replace `alert`
+- [x] **Loading / error / empty states** for every fetch
+- [x] **ErrorBoundary** around the board
+- [x] **Optimistic updates** with rollback on API failure
+- [x] Fix `App.jsx` effect: don't refetch all boards when the active board changes
+- [x] `100dvh` instead of `100vh !important`; remove `100vw`; responsive nav/drawer
+- [x] Real `<title>Sync Board</title>` + favicon; remove unused `react.svg`
 
 ## 6.6 Commit (three commits)
 
@@ -1519,10 +1519,10 @@ git commit -m "feat(ui): add toasts, dialogs, and mobile layout"
 
 **Verify:**
 
-- [ ] Register → login → create board → invite a second account
-- [ ] All README features work
-- [ ] No unhandled promise rejections in console
-- [ ] Usable at 375px width
+- [x] Register → login → create board → invite a second account
+- [x] All README features work
+- [x] No unhandled promise rejections in console
+- [x] Usable at 375px width
 
 PR → `ci` → merge.
 
