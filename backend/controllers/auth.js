@@ -10,7 +10,7 @@ const cookieOptions = {
   sameSite: "lax",
   secure: config.NODE_ENV === "production",
   path: "/",
-  maxAge: 7 * 24 * 60 * 100,
+  maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
 const sign = (user) =>
@@ -23,7 +23,6 @@ router.post("/register", async (req, res) => {
       .status(400)
       .json({ error: "email and 8+ char password required" });
   }
-
   const exists = await User.exists({ email: String(email).toLowerCase() });
   if (exists)
     return res.status(409).json({ error: "email already registered" });
