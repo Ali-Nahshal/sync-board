@@ -9,11 +9,15 @@ import {
   removeTask,
   replaceBoard,
 } from "../store/boardSlice";
+import { addToast } from "../store/toastSlice";
 import AddColumn from "./AddColumn";
 import Column from "./Column";
+import ConfirmDialog from "./ConfirmDialog";
 import EditTask from "./EditTask";
 
 const idOf = (value) => value?.id ?? value?._id;
+
+const messageOf = (error, fallback) => error?.response?.data?.error ?? fallback;
 
 const Board = ({ boardId }) => {
   const dispatch = useDispatch();
@@ -23,6 +27,8 @@ const Board = ({ boardId }) => {
   const [title, setTitle] = useState("");
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState(null);
+  const [pending, setPending] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,8 +38,9 @@ const Board = ({ boardId }) => {
       .then((data) => {
         if (!cancelled) dispatch(replaceBoard(data));
       })
-      .catch(() => {
-        if (!cancelled) setError("Could not load this board.");
+      .catch((err) => {
+        if (cancelled) return;
+        setError(messageOf(err, "Could not load this board."));
       });
 
     socket.connect();
@@ -80,25 +87,17 @@ const Board = ({ boardId }) => {
     dispatch(moveTask({ source, destination }));
 
     socket.emit("move_task", { boardId, source, destination }, (response) => {
-      if (response?.error) {
-        boardService
-          .getById(boardId)
-          .then((data) => dispatch(replaceBoard(data)));
-      }
+      if (!response?.error) return;
+
+      boardService
+        .getById(boardId)
+        .then((data) => dispatch(replaceBoard(data)))
+        .catch(() => {});
+
+      dispatch(
+        addToast("That move was rejected — the board was refreshed.", "error"),
+      );
     });
-  };
-
-  const handleDeleteTask = async (columnId, task) => {
-    if (!window.confirm("Delete this card?")) return;
-
-    const taskId = (task.id ?? task._id).toString();
-
-    try {
-      await boardService.deleteTask(boardId, columnId, taskId);
-      dispatch(removeTask({ columnId, taskId }));
-    } catch {
-      setError("Could not delete the card.");
-    }
   };
 
   const handleRenameColumn = async (columnId, newTitle) => {
@@ -109,21 +108,8 @@ const Board = ({ boardId }) => {
         newTitle,
       );
       dispatch(replaceBoard(updated));
-    } catch {
-      setError("Could not rename the list.");
-    }
-  };
-
-  const handleDeleteColumn = async (columnId, columnTitle) => {
-    if (!window.confirm(`Delete "${columnTitle}" and all of its cards?`))
-      return;
-
-    try {
-      await boardService.deleteColumn(boardId, columnId);
-      const updated = await boardService.getById(boardId);
-      dispatch(replaceBoard(updated));
-    } catch {
-      setError("Could not delete the list.");
+    } catch (err) {
+      dispatch(addToast(messageOf(err, "Could not rename the list."), "error"));
     }
   };
 
@@ -139,26 +125,49 @@ const Board = ({ boardId }) => {
       const updated = await boardService.rename(boardId, trimmed);
       dispatch(replaceBoard(updated));
       setRenaming(false);
-    } catch {
-      setError("Could not rename the board.");
+    } catch (err) {
+      dispatch(
+        addToast(messageOf(err, "Could not rename the board."), "error"),
+      );
       setRenaming(false);
     }
   };
 
-  const handleDeleteBoard = async () => {
-    if (!window.confirm(`Delete "${board.title}"? This cannot be undone.`)) {
-      return;
-    }
+  const runPending = async () => {
+    if (!pending) return;
+
+    setBusy(true);
 
     try {
-      await boardService.delete(boardId);
-      dispatch(deleteBoard(boardId));
-    } catch {
-      setError("Could not delete the board.");
+      if (pending.type === "task") {
+        const taskId = (pending.task.id ?? pending.task._id).toString();
+        await boardService.deleteTask(boardId, pending.columnId, taskId);
+        dispatch(removeTask({ columnId: pending.columnId, taskId }));
+        dispatch(addToast("Card deleted", "success"));
+      }
+
+      if (pending.type === "column") {
+        await boardService.deleteColumn(boardId, pending.columnId);
+        const updated = await boardService.getById(boardId);
+        dispatch(replaceBoard(updated));
+        dispatch(addToast("List deleted", "success"));
+      }
+
+      if (pending.type === "board") {
+        await boardService.delete(boardId);
+        dispatch(deleteBoard(boardId));
+        dispatch(addToast("Board deleted", "success"));
+      }
+    } catch (err) {
+      dispatch(addToast(messageOf(err, "That action failed."), "error"));
+    } finally {
+      setBusy(false);
+      setPending(null);
     }
   };
 
   if (!board || idOf(board) !== boardId) {
+    if (error) return <div className="p-8 text-sm text-red-300">{error}</div>;
     return <div className="p-8 text-slate-400">Loading board...</div>;
   }
 
@@ -191,7 +200,7 @@ const Board = ({ boardId }) => {
           )}
 
           <button
-            onClick={handleDeleteBoard}
+            onClick={() => setPending({ type: "board" })}
             title="Delete board"
             className="group ml-2 shrink-0 rounded-lg p-2 text-slate-500 transition-all hover:bg-red-500/10 hover:text-red-500"
           >
@@ -224,17 +233,21 @@ const Board = ({ boardId }) => {
           </div>
         )}
 
-        <main className="min-h-0 flex-1 overflow-x-auto">
-          <div className="flex h-full min-w-max items-stretch gap-6 p-4 sm:p-6">
+        <main className="custom-scrollbar min-h-0 flex-1 overflow-auto">
+          <div className="flex min-w-max items-start gap-6 p-4 sm:p-6">
             {board.columns.map((column) => (
               <Column
                 key={(column.id ?? column._id).toString()}
                 boardId={boardId}
                 column={column}
                 onEditTask={(columnId, task) => setEditing({ columnId, task })}
-                onDeleteTask={handleDeleteTask}
+                onDeleteTask={(columnId, task) =>
+                  setPending({ type: "task", columnId, task })
+                }
                 onRenameColumn={handleRenameColumn}
-                onDeleteColumn={handleDeleteColumn}
+                onDeleteColumn={(columnId, columnTitle) =>
+                  setPending({ type: "column", columnId, columnTitle })
+                }
               />
             ))}
 
@@ -251,6 +264,40 @@ const Board = ({ boardId }) => {
           onClose={() => setEditing(null)}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(pending)}
+        title={
+          !pending
+            ? ""
+            : pending.type === "board"
+              ? `Delete "${board.title}"?`
+              : pending.type === "column"
+                ? `Delete "${pending.columnTitle}"?`
+                : "Delete this card?"
+        }
+        message={
+          !pending
+            ? ""
+            : pending.type === "board"
+              ? "The board and all of its lists are gone permanently."
+              : pending.type === "column"
+                ? "Every card in this list is deleted too."
+                : "This card is removed for everyone on the board."
+        }
+        confirmLabel={
+          !pending
+            ? "Delete"
+            : pending.type === "board"
+              ? "Delete board"
+              : pending.type === "column"
+                ? "Delete list"
+                : "Delete card"
+        }
+        busy={busy}
+        onConfirm={runPending}
+        onCancel={() => setPending(null)}
+      />
     </DragDropContext>
   );
 };
