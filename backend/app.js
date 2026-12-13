@@ -39,8 +39,8 @@ app.get("/health", (_req, res) => {
   res.json({ ok: true, db: mongoose.connection.readyState === 1 });
 });
 
+app.use("/api/auth", require("./controllers/auth"));
 app.use("/api/boards", require("./controllers/boards"));
-// Phase 2: app.use("/api/auth", require("./controllers/auth"));
 
 const dist = path.join(__dirname, "dist");
 app.use(express.static(dist));
