@@ -24,16 +24,29 @@ const Board = ({ boardId }) => {
     });
 
     socket.connect();
-    const join = () => socket.emit("join_board", boardId);
-    const onBoard = (updated) => dispatch(updateBoard(updated));
+
+    const join = () => {
+      socket.emit("join_board", boardId, (res) => {
+        if (res?.error) console.warn("join_board:", res.error);
+      });
+    };
+
+    const onBoard = (updated) => {
+      if ((updated.id ?? updated._id) !== boardId) return;
+      dispatch(updateBoard(updated));
+    };
+
+    const onDeleted = (deletedId) => dispatch(deleteBoard(deletedId));
 
     join();
     socket.on("connect", join);
     socket.on("board_updated", onBoard);
+    socket.on("board_deleted", onDeleted);
 
     return () => {
       socket.off("connect", join);
       socket.off("board_updated", onBoard);
+      socket.off("board_deleted", onDeleted);
       socket.emit("leave_board", boardId);
       socket.disconnect();
     };
@@ -51,18 +64,21 @@ const Board = ({ boardId }) => {
 
     dispatch(moveTask({ source, destination }));
 
-    socket.emit("move_task", {
-      boardId,
-      source,
-      destination,
+    socket.emit("move_task", { boardId, source, destination }, (res) => {
+      if (res?.error) {
+        boardService.getById(boardId).then((data) => dispatch(setBoard(data)));
+      }
     });
   };
 
   const handleDeleteTask = async (columnId, taskId) => {
-    if (window.confirm("Delete this task?")) {
-      await boardService.deleteTask(board._id || board.id, columnId, taskId);
+    if (!window.confirm("Delete this task?")) return;
+
+    try {
+      await boardService.deleteTask(boardId, columnId, taskId);
       dispatch(removeTask({ columnId, taskId }));
-      socket.emit("task_deleted", { boardId: board._id, columnId, taskId });
+    } catch (error) {
+      console.error("Error deleting task:", error);
     }
   };
 

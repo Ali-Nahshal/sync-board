@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { useDispatch } from "react-redux";
 import boardService from "../services/boards";
+import { setBoard } from "../store/boardSlice";
 
 const AddTask = ({ boardId, columnId }) => {
+  const dispatch = useDispatch();
   const [text, setText] = useState("");
   const [isAdding, setIsAdding] = useState(false);
 
@@ -9,9 +12,11 @@ const AddTask = ({ boardId, columnId }) => {
     e.preventDefault();
     if (!text.trim()) return;
 
-    // We send the object matching what the backend expects { content: text }
-    await boardService.addTask(boardId, columnId, { content: text });
+    const board = await boardService.addTask(boardId, columnId, {
+      content: text.trim(),
+    });
 
+    dispatch(setBoard(board));
     setText("");
     setIsAdding(false);
   };
