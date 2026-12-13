@@ -7,7 +7,7 @@ const helmet = require("helmet");
 const compression = require("compression");
 const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const config = require("./utils/config");
 const middleware = require("./utils/middleware");
 
