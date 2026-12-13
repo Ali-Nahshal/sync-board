@@ -9,11 +9,9 @@ import {
   updateBoard,
 } from "../store/boardSlice";
 import boardService from "../services/boards";
-import { io } from "socket.io-client";
+import socket from "../services/socket";
 import AddTask from "./AddTask";
 import AddColumn from "./AddColumn";
-
-const socket = io("http://localhost:3001");
 
 const Board = ({ boardId }) => {
   const dispatch = useDispatch();
@@ -25,13 +23,19 @@ const Board = ({ boardId }) => {
       dispatch(setBoard(data));
     });
 
-    socket.emit("join_board", boardId);
-    socket.on("board_updated", (updatedBoard) => {
-      dispatch(updateBoard(updatedBoard));
-    });
+    socket.connect();
+    const join = () => socket.emit("join_board", boardId);
+    const onBoard = (updated) => dispatch(updateBoard(updated));
+
+    join();
+    socket.on("connect", join);
+    socket.on("board_updated", onBoard);
 
     return () => {
-      socket.off("board_updated");
+      socket.off("connect", join);
+      socket.off("board_updated", onBoard);
+      socket.emit("leave_board", boardId);
+      socket.disconnect();
     };
   }, [boardId, dispatch]);
 
