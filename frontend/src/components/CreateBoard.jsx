@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import boardService from "../services/boards";
 import { addBoard } from "../store/boardSlice";
+import { addToast } from "../store/toastSlice";
 
 const CreateBoard = () => {
   const [isEditing, setIsEditing] = useState(false);
@@ -21,7 +22,12 @@ const CreateBoard = () => {
       setTitle("");
       setIsEditing(false);
     } catch (error) {
-      console.error("Error creating board:", error);
+      dispatch(
+        addToast(
+          error?.response?.data?.error ?? "Could not create the board.",
+          "error",
+        ),
+      );
     }
   };
 

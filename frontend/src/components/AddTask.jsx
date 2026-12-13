@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useDispatch } from "react-redux";
 import boardService from "../services/boards";
 import { setBoard } from "../store/boardSlice";
+import { addToast } from "../store/toastSlice";
 
 const priorities = ["low", "medium", "high"];
 
@@ -28,7 +29,12 @@ const AddTask = ({ boardId, columnId }) => {
       setPriority("medium");
       setIsAdding(false);
     } catch (error) {
-      console.error("Error adding task:", error);
+      dispatch(
+        addToast(
+          error?.response?.data?.error ?? "Could not add the card.",
+          "error",
+        ),
+      );
     } finally {
       setBusy(false);
     }

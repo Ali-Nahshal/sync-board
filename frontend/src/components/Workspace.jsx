@@ -7,6 +7,7 @@ import { setAllBoards, setBoard } from "../store/boardSlice";
 import Board from "./Board";
 import CreateBoard from "./CreateBoard";
 import EmptyState from "./EmptyState";
+import ErrorBoundary from "./ErrorBoundary";
 import Splash from "./Splash";
 
 const idOf = (board) => board?.id ?? board?._id;
@@ -90,7 +91,11 @@ const Workspace = () => {
     if (boards.length === 0) return <EmptyState />;
     if (!id) return null;
 
-    return <Board boardId={id} />;
+    return (
+      <ErrorBoundary key={id}>
+        <Board boardId={id} />
+      </ErrorBoundary>
+    );
   };
 
   return (
