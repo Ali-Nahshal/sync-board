@@ -49,6 +49,23 @@ const deleteColumn = async (boardId, columnId) => {
   await api.delete(`${baseUrl}/${boardId}/columns/${columnId}`);
 };
 
+const getMembers = async (boardId) => {
+  const response = await api.get(`${baseUrl}/${boardId}/members`);
+  return response.data;
+};
+
+const addMember = async (boardId, email, role) => {
+  const response = await api.post(`${baseUrl}/${boardId}/members`, {
+    email,
+    role,
+  });
+  return response.data;
+};
+
+const removeMember = async (boardId, userId) => {
+  await api.delete(`${baseUrl}/${boardId}/members/${userId}`);
+};
+
 const create = async (title) => {
   const response = await api.post(baseUrl, { title });
   return response.data;
@@ -73,6 +90,9 @@ export default {
   addColumn,
   renameColumn,
   deleteColumn,
+  getMembers,
+  addMember,
+  removeMember,
   create,
   rename,
   delete: remove,

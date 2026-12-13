@@ -14,6 +14,7 @@ import AddColumn from "./AddColumn";
 import Column from "./Column";
 import ConfirmDialog from "./ConfirmDialog";
 import EditTask from "./EditTask";
+import SharePanel from "./SharePanel";
 
 const idOf = (value) => value?.id ?? value?._id;
 
@@ -22,6 +23,7 @@ const messageOf = (error, fallback) => error?.response?.data?.error ?? fallback;
 const Board = ({ boardId }) => {
   const dispatch = useDispatch();
   const board = useSelector((state) => state.board.data);
+  const user = useSelector((state) => state.auth.user);
 
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState("");
@@ -29,6 +31,7 @@ const Board = ({ boardId }) => {
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,8 +45,6 @@ const Board = ({ boardId }) => {
         if (cancelled) return;
         setError(messageOf(err, "Could not load this board."));
       });
-
-    socket.connect();
 
     const join = () => {
       socket.emit("join_board", boardId, (response) => {
@@ -69,7 +70,6 @@ const Board = ({ boardId }) => {
       socket.off("board_updated", onBoard);
       socket.off("board_deleted", onDeleted);
       socket.emit("leave_board", boardId);
-      socket.disconnect();
     };
   }, [boardId, dispatch]);
 
@@ -166,6 +166,13 @@ const Board = ({ boardId }) => {
     }
   };
 
+  const ownerId =
+    board && typeof board.owner === "object"
+      ? (board.owner.id ?? board.owner._id)
+      : board?.owner;
+
+  const isOwner = Boolean(user?.id && ownerId && user.id === ownerId);
+
   if (!board || idOf(board) !== boardId) {
     if (error) return <div className="p-8 text-sm text-red-300">{error}</div>;
     return <div className="p-8 text-slate-400">Loading board...</div>;
@@ -196,6 +203,29 @@ const Board = ({ boardId }) => {
               className="min-w-0 flex-1 truncate text-left text-xl font-bold text-blue-300 hover:text-blue-200"
             >
               {board.title}
+            </button>
+          )}
+
+          {isOwner && (
+            <button
+              onClick={() => setSharing(true)}
+              title="Share board"
+              className="shrink-0 rounded-lg p-2 text-slate-400 transition-all hover:bg-blue-500/10 hover:text-blue-400"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+                />
+              </svg>
             </button>
           )}
 
@@ -263,6 +293,10 @@ const Board = ({ boardId }) => {
           task={editing.task}
           onClose={() => setEditing(null)}
         />
+      )}
+
+      {sharing && (
+        <SharePanel boardId={boardId} onClose={() => setSharing(false)} />
       )}
 
       <ConfirmDialog

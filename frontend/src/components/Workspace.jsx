@@ -8,6 +8,8 @@ import Board from "./Board";
 import CreateBoard from "./CreateBoard";
 import EmptyState from "./EmptyState";
 import ErrorBoundary from "./ErrorBoundary";
+import socket from "../services/socket";
+import { addToast } from "../store/toastSlice";
 import Splash from "./Splash";
 
 const idOf = (board) => board?.id ?? board?._id;
@@ -66,6 +68,36 @@ const Workspace = () => {
   useEffect(() => {
     document.title = board ? `${board.title} | Sync Board` : "Sync Board";
   }, [board]);
+
+  useEffect(() => {
+    socket.connect();
+
+    const onMembership = (payload) => {
+      const { title, action } = payload ?? {};
+
+      boardService
+        .getAll()
+        .then((data) => {
+          dispatch(setAllBoards(data));
+
+          if (action === "added") {
+            dispatch(addToast(`You now have access to "${title}"`, "success"));
+          }
+
+          if (action === "removed") {
+            dispatch(addToast(`Access to "${title}" was removed`, "info"));
+          }
+        })
+        .catch(() => {});
+    };
+
+    socket.on("membership_changed", onMembership);
+
+    return () => {
+      socket.off("membership_changed", onMembership);
+      socket.disconnect();
+    };
+  }, [dispatch]);
 
   const renderMain = () => {
     if (loading) return <Splash label="Loading your workspace…" />;
