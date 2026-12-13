@@ -47,18 +47,24 @@ app.use(
     limit: 300,
     standardHeaders: "draft-7",
     legacyHeaders: false,
+    handler: (req, res) =>
+      res.status(429).json({ error: "too many requests, slow down" }),
   }),
 );
 
-app.use(
-  "/api/auth",
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
-    standardHeaders: "draft-7",
-    legacyHeaders: false,
-  }),
-);
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  handler: (req, res) =>
+    res
+      .status(429)
+      .json({ error: "too many attempts, try again in a few minutes" }),
+});
+
+// Only credential endpoints are throttled — /auth/me runs on every page load
+app.use(["/api/auth/login", "/api/auth/register"], authLimiter);
 
 // --- CSRF defence: reject state-changing requests from other origins ---
 app.use((req, res, next) => {
