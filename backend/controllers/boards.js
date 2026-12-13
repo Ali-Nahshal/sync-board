@@ -68,7 +68,7 @@ boardsRouter.post("/:id/columns/:columnId/tasks", async (req, res) => {
   await board.save();
 
   // REAL-TIME: Tell everyone a task was added
-  req.io.to(req.params.id).emit("board_updated", board);
+  req.app.get("io")?.to(`board:${req.params.id}`).emit("board_updated", board);
 
   res.status(201).json(board);
 });
@@ -83,7 +83,10 @@ boardsRouter.put("/:id", async (req, res) => {
   );
 
   // REAL-TIME: Broadcast the movement to other users
-  req.io.to(req.params.id).emit("board_updated", updatedBoard);
+  req.app
+    .get("io")
+    ?.to(`board:${req.params.id}`)
+    .emit("board_updated", updatedBoard);
 
   res.json(updatedBoard);
 });
