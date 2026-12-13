@@ -26,25 +26,46 @@ const columnSchema = new mongoose.Schema({
   tasks: [taskSchema],
 });
 
-const boardSchema = new mongoose.Schema({
-  title: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  columns: {
-    type: [columnSchema],
-    default: [
-      { title: "To Do", tasks: [] },
-      { title: "In Progress", tasks: [] },
-      { title: "Done", tasks: [] },
+const boardSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    columns: {
+      type: [columnSchema],
+      default: [
+        { title: "To Do", tasks: [] },
+        { title: "In Progress", tasks: [] },
+        { title: "Done", tasks: [] },
+      ],
+    },
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+    members: [
+      {
+        user: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+          required: true,
+        },
+        role: {
+          type: String,
+          enum: ["editor", "viewer"],
+          default: "editor",
+        },
+      },
     ],
   },
-  createdAt: {
-    type: Date,
-    default: Date.now,
-  },
-});
+  { timestamps: true },
+);
+
+boardSchema.index({ "members.user": 1 });
 
 const transform = (document, returnedObject) => {
   returnedObject.id = returnedObject._id.toString();
