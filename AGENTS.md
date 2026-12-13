@@ -45,7 +45,7 @@ git config --global pull.ff only
 | 0     | `chore/ci`             | GitHub Actions CI + PR gate                                                      | ✅ done & merged |
 | 0.5   | —                      | Protect `main` (required `ci` check)                                             | ✅ done & merged |
 | 1     | `chore/build-pipeline` | Build into backend, `/health`, env validation, same-origin socket, Render config | ✅ done & merged |
-| 2     | `feat/auth-backend`    | Users + cookie JWT + register/login/me                                           | ⬜ next          |
+| 2     | `feat/auth-backend`    | Users + cookie JWT + register/login/me                                           | ✅ done & merged |
 | 3     | `feat/board-access`    | Board owner/members + authorization                                              | ⬜               |
 | 4     | `fix/realtime`         | Socket auth, rooms, broadcasts, reconnect                                        | ⬜               |
 | 5     | `feat/security`        | Zod validation, headers, rate limits, origin check                               | ⬜               |
@@ -627,7 +627,7 @@ Push → PR → wait for `ci` → merge → delete branch → sync `main`.
 
 ---
 
-# Phase 2 — Auth backend (cookie JWT) ⬜
+# Phase 2 — Auth backend (cookie JWT) ✅ DONE
 
 **Branch:** `feat/auth-backend`
 
@@ -1712,6 +1712,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 | POST   | `/api/boards/:id/columns/:columnId/tasks`         | editor          |
 | PATCH  | `/api/boards/:id/columns/:columnId/tasks/:taskId` | editor          |
 | DELETE | `/api/boards/:id/columns/:columnId/tasks/:taskId` | editor          |
+| GET    | `/api/boards/:id/members`                         | owner           |
 | POST   | `/api/boards/:id/members`                         | owner           |
 | DELETE | `/api/boards/:id/members/:userId`                 | owner           |
 | GET    | `/health`                                         | public          |
