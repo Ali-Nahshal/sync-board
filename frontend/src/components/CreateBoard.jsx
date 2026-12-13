@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import boardService from "../services/boards";
 import { addBoard } from "../store/boardSlice";
@@ -7,6 +8,7 @@ const CreateBoard = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState("");
   const dispatch = useDispatch();
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -15,6 +17,7 @@ const CreateBoard = () => {
     try {
       const newBoard = await boardService.create(title);
       dispatch(addBoard(newBoard));
+      navigate(`/boards/${newBoard.id ?? newBoard._id}`);
       setTitle("");
       setIsEditing(false);
     } catch (error) {

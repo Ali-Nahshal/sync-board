@@ -73,6 +73,10 @@ const boardSlice = createSlice({
         state.data.columns.push(action.payload);
       }
     },
+    clearBoards: (state) => {
+      state.allBoards = [];
+      state.data = null;
+    },
   },
 });
 
@@ -85,5 +89,6 @@ export const {
   updateBoard,
   deleteBoard,
   addColumn,
+  clearBoards,
 } = boardSlice.actions;
 export default boardSlice.reducer;

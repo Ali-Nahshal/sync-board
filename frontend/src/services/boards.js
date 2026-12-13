@@ -1,42 +1,41 @@
-import axios from "axios";
-const baseUrl = "/api/boards";
+import api from "./api";
+
+const baseUrl = "/boards";
 
 const getAll = async () => {
-  const res = await axios.get(baseUrl);
-  return res.data;
+  const response = await api.get(baseUrl);
+  return response.data;
 };
 
 const getById = async (id) => {
-  const res = await axios.get(`${baseUrl}/${id}`);
-  return res.data;
+  const response = await api.get(`${baseUrl}/${id}`);
+  return response.data;
 };
 
 const addTask = async (boardId, columnId, taskData) => {
-  const res = await axios.post(
+  const response = await api.post(
     `${baseUrl}/${boardId}/columns/${columnId}/tasks`,
     taskData,
   );
-  return res.data;
+  return response.data;
 };
 
 const addColumn = async (boardId, title) => {
-  const res = await axios.post(`${baseUrl}/${boardId}/columns`, { title });
-  return res.data;
+  const response = await api.post(`${baseUrl}/${boardId}/columns`, { title });
+  return response.data;
 };
 
 const create = async (title) => {
-  const response = await axios.post(baseUrl, { title });
+  const response = await api.post(baseUrl, { title });
   return response.data;
 };
 
 const deleteTask = async (boardId, columnId, taskId) => {
-  await axios.delete(
-    `${baseUrl}/${boardId}/columns/${columnId}/tasks/${taskId}`,
-  );
+  await api.delete(`${baseUrl}/${boardId}/columns/${columnId}/tasks/${taskId}`);
 };
 
 const remove = async (id) => {
-  const response = await axios.delete(`${baseUrl}/${id}`);
+  const response = await api.delete(`${baseUrl}/${id}`);
   return response.data;
 };
 

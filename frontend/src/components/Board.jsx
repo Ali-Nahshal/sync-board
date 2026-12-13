@@ -99,8 +99,8 @@ const Board = ({ boardId }) => {
     }
   };
 
-  if (!board)
-    return <div className="p-8 text-slate-400">Loading your workspace...</div>;
+  if (!board || (board._id || board.id) !== boardId)
+    return <div className="p-8 text-slate-400">Loading board...</div>;
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
