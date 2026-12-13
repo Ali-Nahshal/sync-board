@@ -1,5 +1,14 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+const idOf = (board) => board?.id ?? board?._id;
+
+const isStale = (incoming, current) => {
+  if (!incoming || !current) return false;
+  if (idOf(incoming) !== idOf(current)) return false;
+  if (!incoming.updatedAt || !current.updatedAt) return false;
+  return new Date(incoming.updatedAt) < new Date(current.updatedAt);
+};
+
 const boardSlice = createSlice({
   name: "board",
   initialState: {
@@ -11,6 +20,7 @@ const boardSlice = createSlice({
       state.allBoards = action.payload;
     },
     setBoard: (state, action) => {
+      if (isStale(action.payload, state.data)) return;
       state.data = action.payload;
     },
     addBoard: (state, action) => {
@@ -45,16 +55,15 @@ const boardSlice = createSlice({
       }
     },
     updateBoard: (state, action) => {
+      if (isStale(action.payload, state.data)) return;
       state.data = action.payload;
     },
     deleteBoard: (state, action) => {
       const deletedId = action.payload;
-      // Remove from the sidebar/list
       state.allBoards = state.allBoards.filter(
         (b) => (b._id || b.id) !== deletedId,
       );
 
-      // If we just deleted the board, switch to the first available one
       if (state.data && (state.data._id || state.data.id) === deletedId) {
         state.data = state.allBoards.length > 0 ? state.allBoards[0] : null;
       }

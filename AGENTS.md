@@ -46,7 +46,7 @@ git config --global pull.ff only
 | 0.5   | —                      | Protect `main` (required `ci` check)                                             | ✅ done & merged |
 | 1     | `chore/build-pipeline` | Build into backend, `/health`, env validation, same-origin socket, Render config | ✅ done & merged |
 | 2     | `feat/auth-backend`    | Users + cookie JWT + register/login/me                                           | ✅ done & merged |
-| 3     | `feat/board-access`    | Board owner/members + authorization                                              | ⬜               |
+| 3     | `feat/board-access`    | Board owner/members + authorization                                              | ✅ done & merged |
 | 4     | `fix/realtime`         | Socket auth, rooms, broadcasts, reconnect                                        | ⬜               |
 | 5     | `feat/security`        | Zod validation, headers, rate limits, origin check                               | ⬜               |
 | 6     | `feat/ui-complete`     | Login/register, routing, task edit, priority, sharing, UX                        | ⬜               |
@@ -801,7 +801,7 @@ PR → `ci` → merge.
 
 ---
 
-# Phase 3 — Board ownership + invited members ⬜
+# Phase 3 — Board ownership + invited members ✅ DONE
 
 **Branch:** `feat/board-access`
 
@@ -1152,14 +1152,14 @@ git switch -c fix/realtime
 
 ```js
 const jwt = require("jsonwebtoken");
-const cookie = require("cookie");
+const { parseCookie } = require("cookie");
 const config = require("../utils/config");
 const Board = require("../models/board");
 
 function userIdFromSocket(socket) {
   const raw = socket.handshake.headers.cookie;
   if (!raw) return null;
-  const token = cookie.parse(raw).sb_session;
+  const token = parseCookie(raw).sb_session;
   if (!token) return null;
   try {
     return jwt.verify(token, config.JWT_SECRET).sub;
