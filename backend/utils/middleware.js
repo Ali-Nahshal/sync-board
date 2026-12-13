@@ -1,39 +1,50 @@
 const logger = require("./logger");
 
+// Logs method, path, status and duration only — never bodies, cookies or headers.
 const requestLogger = (req, res, next) => {
-  logger.info("Method:", req.method);
-  logger.info("Path:", req.path);
-  logger.info("Body:", req.body);
-  logger.info("---");
+  const start = Date.now();
+
+  res.on("finish", () => {
+    logger.info(
+      `${req.method} ${req.path} ${res.statusCode} ${Date.now() - start}ms`,
+    );
+  });
 
   next();
 };
 
 const unknownEndpoint = (req, res) => {
-  res.status(404).send({ error: "unknown endpoint" });
+  res.status(404).json({ error: "unknown endpoint" });
 };
 
+// Always answers with JSON. Never leaks a stack trace to the client.
 const errorHandler = (error, request, response, next) => {
-  logger.error(error.message);
+  if (response.headersSent) return next(error);
 
   if (error.name === "CastError") {
-    return response.status(400).send({ error: "malformatted id" });
-  } else if (error.name === "ValidationError") {
+    return response.status(400).json({ error: "malformatted id" });
+  }
+
+  if (error.name === "ValidationError") {
     return response.status(400).json({ error: error.message });
-  } else if (
-    error.name === "MongoServerError" &&
-    error.message.includes("E11000 duplicate key error")
-  ) {
-    return response
-      .status(400)
-      .json({ error: "expected `username` to be unique" });
-  } else if (error.name === "JsonWebTokenError") {
+  }
+
+  if (error.code === 11000) {
+    return response.status(409).json({ error: "duplicate key" });
+  }
+
+  if (error.name === "JsonWebTokenError") {
     return response.status(401).json({ error: "token invalid" });
-  } else if (error.name === "TokenExpiredError") {
+  }
+
+  if (error.name === "TokenExpiredError") {
     return response.status(401).json({ error: "token expired" });
   }
 
-  next(error);
+  logger.error(`${request.method} ${request.path} -> 500 ${error.message}`);
+  logger.error(error.stack);
+
+  return response.status(500).json({ error: "internal server error" });
 };
 
 module.exports = {
