@@ -77,6 +77,20 @@ const boardSlice = createSlice({
       state.allBoards = [];
       state.data = null;
     },
+    replaceBoard: (state, action) => {
+      const next = action.payload;
+      const nextId = idOf(next);
+      const current = state.data;
+      const sameBoard = current && idOf(current) === nextId;
+
+      if (!sameBoard || !isStale(next, current)) {
+        state.data = next;
+      }
+
+      state.allBoards = state.allBoards.map((item) =>
+        idOf(item) === nextId ? next : item,
+      );
+    },
   },
 });
 
@@ -90,5 +104,6 @@ export const {
   deleteBoard,
   addColumn,
   clearBoards,
+  replaceBoard,
 } = boardSlice.actions;
 export default boardSlice.reducer;

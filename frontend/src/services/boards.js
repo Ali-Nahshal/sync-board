@@ -20,9 +20,33 @@ const addTask = async (boardId, columnId, taskData) => {
   return response.data;
 };
 
+const updateTask = async (boardId, columnId, taskId, taskData) => {
+  const response = await api.patch(
+    `${baseUrl}/${boardId}/columns/${columnId}/tasks/${taskId}`,
+    taskData,
+  );
+  return response.data;
+};
+
+const deleteTask = async (boardId, columnId, taskId) => {
+  await api.delete(`${baseUrl}/${boardId}/columns/${columnId}/tasks/${taskId}`);
+};
+
 const addColumn = async (boardId, title) => {
   const response = await api.post(`${baseUrl}/${boardId}/columns`, { title });
   return response.data;
+};
+
+const renameColumn = async (boardId, columnId, title) => {
+  const response = await api.patch(
+    `${baseUrl}/${boardId}/columns/${columnId}`,
+    { title },
+  );
+  return response.data;
+};
+
+const deleteColumn = async (boardId, columnId) => {
+  await api.delete(`${baseUrl}/${boardId}/columns/${columnId}`);
 };
 
 const create = async (title) => {
@@ -30,8 +54,9 @@ const create = async (title) => {
   return response.data;
 };
 
-const deleteTask = async (boardId, columnId, taskId) => {
-  await api.delete(`${baseUrl}/${boardId}/columns/${columnId}/tasks/${taskId}`);
+const rename = async (boardId, title) => {
+  const response = await api.patch(`${baseUrl}/${boardId}`, { title });
+  return response.data;
 };
 
 const remove = async (id) => {
@@ -43,8 +68,12 @@ export default {
   getAll,
   getById,
   addTask,
-  addColumn,
-  create,
+  updateTask,
   deleteTask,
+  addColumn,
+  renameColumn,
+  deleteColumn,
+  create,
+  rename,
   delete: remove,
 };
