@@ -7,6 +7,7 @@ const helmet = require("helmet");
 const compression = require("compression");
 const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
+const rateLimit = require("express-rate-limit");
 const config = require("./utils/config");
 const middleware = require("./utils/middleware");
 
@@ -28,7 +29,6 @@ app.use(
     },
   }),
 );
-
 app.use(compression());
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: "100kb" }));
@@ -37,6 +37,38 @@ app.use(middleware.requestLogger);
 
 app.get("/health", (_req, res) => {
   res.json({ ok: true, db: mongoose.connection.readyState === 1 });
+});
+
+// --- Rate limits (API only; /health and static assets are not counted) ---
+app.use(
+  "/api",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 300,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+  }),
+);
+
+app.use(
+  "/api/auth",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+  }),
+);
+
+// --- CSRF defence: reject state-changing requests from other origins ---
+app.use((req, res, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+
+  const origin = req.get("origin");
+  if (origin && config.CLIENT_ORIGIN && origin !== config.CLIENT_ORIGIN) {
+    return res.status(403).json({ error: "bad origin" });
+  }
+  next();
 });
 
 app.use("/api/auth", require("./controllers/auth"));

@@ -4,6 +4,8 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/user");
 const config = require("../utils/config");
 const { requireAuth } = require("../middleware/auth");
+const { validate } = require("../middleware/validate");
+const schemas = require("../schemas");
 
 const cookieOptions = {
   httpOnly: true,
@@ -16,7 +18,7 @@ const cookieOptions = {
 const sign = (user) =>
   jwt.sign({ sub: user.id }, config.JWT_SECRET, { expiresIn: "7d" });
 
-router.post("/register", async (req, res) => {
+router.post("/register", validate(schemas.register), async (req, res) => {
   const { email, password, name } = req.body;
   if (!email || typeof password !== "string" || password.length < 8) {
     return res
@@ -32,7 +34,7 @@ router.post("/register", async (req, res) => {
   res.cookie("sb_session", sign(user), cookieOptions).status(201).json(user);
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", validate(schemas.login), async (req, res) => {
   const { email, password } = req.body;
   const user = await User.findOne({ email: String(email).toLowerCase() });
   const ok = user && (await bcrypt.compare(password ?? "", user.passwordHash));

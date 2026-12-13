@@ -47,7 +47,7 @@ git config --global pull.ff only
 | 1     | `chore/build-pipeline` | Build into backend, `/health`, env validation, same-origin socket, Render config | ✅ done & merged |
 | 2     | `feat/auth-backend`    | Users + cookie JWT + register/login/me                                           | ✅ done & merged |
 | 3     | `feat/board-access`    | Board owner/members + authorization                                              | ✅ done & merged |
-| 4     | `fix/realtime`         | Socket auth, rooms, broadcasts, reconnect                                        | ⬜               |
+| 4     | `fix/realtime`         | Socket auth, rooms, broadcasts, reconnect                                        | ✅ done & merged |
 | 5     | `feat/security`        | Zod validation, headers, rate limits, origin check                               | ⬜               |
 | 6     | `feat/ui-complete`     | Login/register, routing, task edit, priority, sharing, UX                        | ⬜               |
 | 7     | `test/coverage`        | Backend + frontend tests, CI test jobs                                           | ⬜               |
@@ -1138,7 +1138,7 @@ PR → `ci` → merge.
 
 ---
 
-# Phase 4 — Realtime correctness ⬜
+# Phase 4 — Realtime correctness ✅ DONE
 
 **Branch:** `fix/realtime`
 

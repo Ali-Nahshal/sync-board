@@ -3,6 +3,8 @@ const Board = require("../models/board");
 const User = require("../models/user");
 const { requireAuth } = require("../middleware/auth");
 const { requireBoardAccess } = require("../middleware/boardAccess");
+const { validate } = require("../middleware/validate");
+const schemas = require("../schemas");
 
 const broadcast = (req, board) =>
   req.app.get("io")?.to(`board:${board.id}`).emit("board_updated", board);
@@ -24,7 +26,7 @@ boardsRouter.get("/", async (req, res) => {
 });
 
 // Create
-boardsRouter.post("/", async (req, res) => {
+boardsRouter.post("/", validate(schemas.boardCreate), async (req, res) => {
   const { title } = req.body;
   if (!title) return res.status(400).json({ error: "title missing" });
 
@@ -47,14 +49,19 @@ boardsRouter.get("/:id", requireBoardAccess("read"), (req, res) => {
 });
 
 // Rename
-boardsRouter.patch("/:id", requireBoardAccess("owner"), async (req, res) => {
-  const { title } = req.body;
-  if (!title) return res.status(400).json({ error: "title missing" });
-  req.board.title = title;
-  await req.board.save();
-  broadcast(req, req.board);
-  res.json(req.board);
-});
+boardsRouter.patch(
+  "/:id",
+  requireBoardAccess("owner"),
+  validate(schemas.boardRename),
+  async (req, res) => {
+    const { title } = req.body;
+    if (!title) return res.status(400).json({ error: "title missing" });
+    req.board.title = title;
+    await req.board.save();
+    broadcast(req, req.board);
+    res.json(req.board);
+  },
+);
 
 // Delete
 boardsRouter.delete("/:id", requireBoardAccess("owner"), async (req, res) => {
@@ -68,6 +75,7 @@ boardsRouter.delete("/:id", requireBoardAccess("owner"), async (req, res) => {
 boardsRouter.post(
   "/:id/columns",
   requireBoardAccess("write"),
+  validate(schemas.columnCreate),
   async (req, res) => {
     const { title } = req.body;
     if (!title) return res.status(400).json({ error: "title missing" });
@@ -83,6 +91,7 @@ boardsRouter.post(
 boardsRouter.patch(
   "/:id/columns/:columnId",
   requireBoardAccess("write"),
+  validate(schemas.columnRename),
   async (req, res) => {
     const column = findColumn(req.board, req.params.columnId);
     if (!column) return res.status(404).json({ error: "column not found" });
@@ -100,6 +109,7 @@ boardsRouter.patch(
 boardsRouter.delete(
   "/:id/columns/:columnId",
   requireBoardAccess("write"),
+  validate(schemas.columnRename),
   async (req, res) => {
     const column = findColumn(req.board, req.params.columnId);
     if (!column) return res.status(404).json({ error: "column not found" });
@@ -115,6 +125,7 @@ boardsRouter.delete(
 boardsRouter.post(
   "/:id/columns/:columnId/tasks",
   requireBoardAccess("write"),
+  validate(schemas.taskCreate),
   async (req, res) => {
     const { content, priority } = req.body;
     const column = findColumn(req.board, req.params.columnId);
@@ -132,6 +143,7 @@ boardsRouter.post(
 boardsRouter.patch(
   "/:id/columns/:columnId/tasks/:taskId",
   requireBoardAccess("write"),
+  validate(schemas.taskUpdate),
   async (req, res) => {
     const column = findColumn(req.board, req.params.columnId);
     if (!column) return res.status(404).json({ error: "column not found" });
@@ -190,6 +202,7 @@ boardsRouter.get(
 boardsRouter.post(
   "/:id/members",
   requireBoardAccess("owner"),
+  validate(schemas.memberAdd),
   async (req, res) => {
     const { email } = req.body;
     if (!email) return res.status(400).json({ error: "email missing" });
