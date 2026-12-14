@@ -50,7 +50,7 @@ git config --global pull.ff only
 | 4     | `fix/realtime`         | Socket auth, rooms, broadcasts, reconnect                                        | ✅ done & merged |
 | 5     | `feat/security`        | Zod validation, headers, rate limits, origin check                               | ✅ done & merged |
 | 6     | `feat/ui-complete`     | Login/register, routing, task edit, priority, sharing, UX                        | ✅ done & merged |
-| 7     | `test/coverage`        | Backend + frontend tests, CI test jobs                                           | ⬜               |
+| 7     | `test/coverage`        | Backend + frontend tests, CI test jobs                                           | ✅ done & merged |
 | 8     | `docs/launch`          | Render settings, env vars, keep-alive, runbook, smoke test                       | ⬜               |
 
 **Current state facts (verified):**
@@ -1528,7 +1528,7 @@ PR → `ci` → merge.
 
 ---
 
-# Phase 7 — Tests + CI expansion ⬜
+# Phase 7 — Tests + CI expansion ✅ DONE
 
 **Branch:** `test/coverage`
 
