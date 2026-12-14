@@ -2,18 +2,35 @@ import { useState } from "react";
 import { useDispatch } from "react-redux";
 import boardService from "../services/boards";
 import { addColumn } from "../store/boardSlice";
+import { addToast } from "../store/toastSlice";
 
 const AddColumn = ({ boardId }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
   const dispatch = useDispatch();
 
   const handleAdd = async () => {
-    if (!title.trim()) return;
-    const newCol = await boardService.addColumn(boardId, title);
-    dispatch(addColumn(newCol));
-    setTitle("");
-    setIsEditing(false);
+    const trimmed = title.trim();
+    if (!trimmed || busy) return;
+
+    setBusy(true);
+
+    try {
+      const newCol = await boardService.addColumn(boardId, trimmed);
+      dispatch(addColumn(newCol));
+      setTitle("");
+      setIsEditing(false);
+    } catch (error) {
+      dispatch(
+        addToast(
+          error?.response?.data?.error ?? "Could not add the list.",
+          "error",
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (!isEditing) {
@@ -40,9 +57,10 @@ const AddColumn = ({ boardId }) => {
       <div className="flex gap-2 mt-3">
         <button
           onClick={handleAdd}
-          className="bg-blue-600 px-4 py-1.5 rounded-lg text-xs font-bold cursor-pointer"
+          disabled={busy}
+          className="bg-blue-600 px-4 py-1.5 rounded-lg text-xs font-bold cursor-pointer disabled:opacity-60"
         >
-          Add List
+          {busy ? "Adding..." : "Add List"}
         </button>
         <button
           onClick={() => setIsEditing(false)}
