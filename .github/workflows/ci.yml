@@ -20,6 +20,17 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/syncboard_test
+      TEST_MONGODB_URI: mongodb://127.0.0.1:27017/syncboard_test
+      JWT_SECRET: test-secret-test-secret-test-secret-123
+      CLIENT_ORIGIN: http://localhost:5173
+      NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -29,9 +40,8 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - name: Install backend dependencies
         run: npm ci
-      # Phase 7: uncomment once backend has real tests
-      # - name: Test backend
-      #   run: npm test
+      - name: Test backend
+        run: npm test
 
   frontend:
     runs-on: ubuntu-latest
@@ -49,6 +59,8 @@ jobs:
         run: npm ci
       - name: Lint frontend
         run: npm run lint
+      - name: Test frontend
+        run: npm test
       - name: Build frontend
         run: npm run build
 
