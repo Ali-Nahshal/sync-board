@@ -1,13 +1,35 @@
 const jwt = require("jsonwebtoken");
-const { parseCookie } = require("cookie");
 const config = require("../utils/config");
 const Board = require("../models/board");
 const { publish: defaultPublish } = require("../realtime/bus");
 
+// `cookie` v2 is ESM-only, which Vercel's CommonJS runtime cannot require().
+// Parse the small session cookie header here instead.
+function parseCookies(header) {
+  const cookies = Object.create(null);
+
+  for (const part of header.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator === -1) continue;
+
+    const name = part.slice(0, separator).trim();
+    if (!name || cookies[name] !== undefined) continue;
+
+    const rawValue = part.slice(separator + 1).trim();
+    try {
+      cookies[name] = decodeURIComponent(rawValue);
+    } catch {
+      cookies[name] = rawValue;
+    }
+  }
+
+  return cookies;
+}
+
 function userIdFromSocket(socket) {
   const raw = socket.handshake.headers.cookie;
   if (!raw) return null;
-  const token = parseCookie(raw).sb_session;
+  const token = parseCookies(raw).sb_session;
   if (!token) return null;
   try {
     return jwt.verify(token, config.JWT_SECRET).sub;
