@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useDispatch } from "react-redux";
 import boardService from "../services/boards";
 import { replaceBoard } from "../store/boardSlice";
+import { toErrorMessage } from "../utils/errors";
 
 const priorities = ["low", "medium", "high"];
 
@@ -29,7 +30,7 @@ const EditTask = ({ boardId, columnId, task, onClose }) => {
       dispatch(replaceBoard(board));
       onClose();
     } catch (err) {
-      setError(err.response?.data?.error ?? "Could not save the card.");
+      setError(toErrorMessage(err, "Could not save the card."));
       setBusy(false);
     }
   };

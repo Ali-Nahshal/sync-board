@@ -4,6 +4,7 @@ import { useDispatch } from "react-redux";
 import boardService from "../services/boards";
 import { addBoard } from "../store/boardSlice";
 import { addToast } from "../store/toastSlice";
+import { toErrorMessage } from "../utils/errors";
 
 const CreateBoard = () => {
   const [isEditing, setIsEditing] = useState(false);
@@ -24,7 +25,7 @@ const CreateBoard = () => {
     } catch (error) {
       dispatch(
         addToast(
-          error?.response?.data?.error ?? "Could not create the board.",
+          toErrorMessage(error, "Could not create the board."),
           "error",
         ),
       );

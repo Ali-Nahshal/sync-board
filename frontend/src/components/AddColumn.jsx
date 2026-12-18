@@ -3,6 +3,7 @@ import { useDispatch } from "react-redux";
 import boardService from "../services/boards";
 import { addColumn } from "../store/boardSlice";
 import { addToast } from "../store/toastSlice";
+import { toErrorMessage } from "../utils/errors";
 
 const AddColumn = ({ boardId }) => {
   const [isEditing, setIsEditing] = useState(false);
@@ -24,7 +25,7 @@ const AddColumn = ({ boardId }) => {
     } catch (error) {
       dispatch(
         addToast(
-          error?.response?.data?.error ?? "Could not add the list.",
+          toErrorMessage(error, "Could not add the list."),
           "error",
         ),
       );

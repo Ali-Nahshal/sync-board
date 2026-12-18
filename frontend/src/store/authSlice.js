@@ -1,9 +1,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import authService from "../services/auth";
+import { toErrorMessage } from "../utils/errors";
 import { clearBoards } from "./boardSlice";
-
-const messageOf = (error) =>
-  error.response?.data?.error ?? error.message ?? "Something went wrong";
 
 export const fetchMe = createAsyncThunk("auth/fetchMe", async () => {
   return authService.me();
@@ -17,7 +15,7 @@ export const login = createAsyncThunk(
       dispatch(clearBoards());
       return user;
     } catch (error) {
-      return rejectWithValue(messageOf(error));
+      return rejectWithValue(toErrorMessage(error));
     }
   },
 );
@@ -30,7 +28,7 @@ export const register = createAsyncThunk(
       dispatch(clearBoards());
       return user;
     } catch (error) {
-      return rejectWithValue(messageOf(error));
+      return rejectWithValue(toErrorMessage(error));
     }
   },
 );

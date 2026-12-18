@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { login } from "../store/authSlice";
+import { toErrorMessage } from "../utils/errors";
 
 const Login = () => {
   const dispatch = useDispatch();
@@ -27,7 +28,7 @@ const Login = () => {
     setBusy(false);
 
     if (login.rejected.match(result)) {
-      setError(result.payload ?? "Login failed");
+      setError(toErrorMessage(result.payload, "Login failed"));
       return;
     }
 

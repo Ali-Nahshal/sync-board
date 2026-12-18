@@ -3,6 +3,7 @@ import { useDispatch } from "react-redux";
 import boardService from "../services/boards";
 import { setBoard } from "../store/boardSlice";
 import { addToast } from "../store/toastSlice";
+import { toErrorMessage } from "../utils/errors";
 
 const priorities = ["low", "medium", "high"];
 
@@ -31,7 +32,7 @@ const AddTask = ({ boardId, columnId }) => {
     } catch (error) {
       dispatch(
         addToast(
-          error?.response?.data?.error ?? "Could not add the card.",
+          toErrorMessage(error, "Could not add the card."),
           "error",
         ),
       );

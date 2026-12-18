@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { register } from "../store/authSlice";
+import { toErrorMessage } from "../utils/errors";
 
 const Register = () => {
   const dispatch = useDispatch();
@@ -28,7 +29,7 @@ const Register = () => {
     setBusy(false);
 
     if (register.rejected.match(result)) {
-      setError(result.payload ?? "Registration failed");
+      setError(toErrorMessage(result.payload, "Registration failed"));
       return;
     }
 
