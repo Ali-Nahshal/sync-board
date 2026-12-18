@@ -5,7 +5,7 @@ Single source of truth for hardening + deploying this project. If it isn't writt
 - **Repo:** `https://github.com/Ali-Nahshal/sync-board`
 - **Stack:** React 19 + Vite + Redux + Tailwind v4 + Socket.io / Express + Mongoose + Socket.io
 - **Target hosting:** Vercel (Node Serverless Function + static SPA)
-- **Last updated:** 2026-12-13
+- **Last updated:** 2026-12-19
 - **Start from:** `main` @ `221cdf9`
 
 ---
@@ -51,14 +51,14 @@ git config --global pull.ff only
 | 5     | `feat/security`        | Zod validation, headers, rate limits, origin check                               | ✅ done & merged |
 | 6     | `feat/ui-complete`     | Login/register, routing, task edit, priority, sharing, UX                        | ✅ done & merged |
 | 7     | `test/coverage`        | Backend + frontend tests, CI test jobs                                           | ✅ done & merged |
-| 8     | `docs/launch`          | Vercel settings, env vars, runbook, smoke test                                   | ⬜               |
+| 8     | `docs/launch`          | Vercel settings, env vars, runbook, smoke test                                   | ✅ done & merged |
 
 **Current state facts (verified):**
 
-- You are on `main`, clean, at `221cdf9`.
-- `.github/workflows/ci.yml` exists and passes (checks: `backend`, `frontend`, `ci`).
-- `main` is **not protected** (GitHub API returns 404). Anyone can push to it right now.
-- Phase 1 files (`vercel.json`, `backend/db.js`, `backend/socket/`, etc.) do **not** exist yet.
+- You are on `main`, clean, at `d4ea340`.
+- `.github/workflows/ci.yml` passes with `backend`, `frontend`, `ci`, and dependency audit gates.
+- `main` is **protected**: required `ci` check, strict, no bypass, no force push, no deletion.
+- Production is healthy at `https://sync-board-kanban.vercel.app`: `/health` returns `db: true`, `redis: true`.
 
 ---
 
@@ -114,18 +114,18 @@ No further action.
 
 ## Phase 0.5 — Protect `main` ✅ DONE
 
-Branch protection is the only thing that actually prevents direct pushes. It is currently **off**.
+Branch protection is the only thing that actually prevents direct pushes. It is now **on**.
 
 ### Option A — UI (reliable)
 
 GitHub → **Settings → Branches → Add branch protection rule**, pattern `main`:
 
-- [ ] Require a pull request before merging (approvals: **0**)
-- [ ] Require status checks to pass → select **`ci`**
-- [ ] Require branches to be up to date before merging
-- [ ] Do not allow bypassing the above settings
-- [ ] Block force pushes
-- [ ] Do not allow deletions
+- [x] Require a pull request before merging (approvals: **0**)
+- [x] Require status checks to pass → select **`ci`**
+- [x] Require branches to be up to date before merging
+- [x] Do not allow bypassing the above settings
+- [x] Block force pushes
+- [x] Do not allow deletions
 
 ### Option B — PowerShell API
 
@@ -152,7 +152,7 @@ gh api repos/Ali-Nahshal/sync-board/rules/branches/main --jq '.[].type'
 # -> ["ci"]
 ```
 
-- [ ] Protection enabled and verified
+- [x] Protection enabled and verified
 
 ---
 
@@ -1613,14 +1613,14 @@ git switch -c docs/launch
 
 ## 8.1 Vercel project settings
 
-- [ ] Framework Preset: **Other**
-- [ ] Root Directory: **repo root** (leave empty)
-- [ ] Build Command: `npm --prefix frontend run build`
-- [ ] Install Command: `npm --prefix frontend ci && npm --prefix backend ci`
-- [ ] Output Directory: `backend/dist`
-- [ ] `api/index.js` is the only Serverless Function entry (do not point functions at root `server.js`)
-- [ ] Fluid compute is enabled (`"fluid": true`) so Socket.IO WebSocket upgrades work
-- [ ] Function timeout is `maxDuration: 300`
+- [x] Framework Preset: **Other**
+- [x] Root Directory: **repo root** (leave empty)
+- [x] Build Command: `npm --prefix frontend run build`
+- [x] Install Command: `npm --prefix frontend ci && npm --prefix backend ci`
+- [x] Output Directory: `backend/dist`
+- [x] `api/index.js` is the only Serverless Function entry (do not point functions at root `server.js`)
+- [x] Fluid compute is enabled (`"fluid": true`) so Socket.IO WebSocket upgrades work
+- [x] Function timeout is `maxDuration: 300`
 
 `vercel.json` in the repo already contains these settings plus rewrites that send only `/api/*`, `/health`, and `/socket.io` paths to the function; all other paths are served from `backend/dist/index.html`. `api/index.js` exports the HTTP server with Socket.IO attached, and the client uses WebSocket-only transport.
 
@@ -1628,11 +1628,11 @@ git switch -c docs/launch
 
 Set in Vercel (Project → Settings → Environment Variables):
 
-- [ ] `NODE_ENV=production`
-- [ ] `MONGODB_URI` (Atlas, rotated password)
-- [ ] `JWT_SECRET` (48-byte hex)
-- [ ] `CLIENT_ORIGIN=https://sync-board-kanban.vercel.app`
-- [ ] `REDIS_URL` (Upstash/Redis connection string; required in production for realtime fan-out)
+- [x] `NODE_ENV=production`
+- [x] `MONGODB_URI` (Atlas, rotated password)
+- [x] `JWT_SECRET` (48-byte hex)
+- [x] `CLIENT_ORIGIN=https://sync-board-kanban.vercel.app`
+- [x] `REDIS_URL` (Upstash/Redis connection string; required in production for realtime fan-out)
 
 Generate `JWT_SECRET`:
 
@@ -1642,19 +1642,19 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
 ## 8.3 Atlas
 
-- [ ] Rotate the DB password
-- [ ] Network access allows Vercel (`0.0.0.0/0` is the practical free-tier choice)
-- [ ] Confirm the DB user's roles
+- [x] Rotate the DB password
+- [x] Network access allows Vercel (`0.0.0.0/0` is the practical free-tier choice)
+- [x] Confirm the DB user's roles
 
 ## 8.4 `DEPLOY.md`
 
 Document:
 
-- [ ] env vars + how to generate `JWT_SECRET`
-- [ ] owner migration script (Phase 3.4)
-- [ ] Vercel build/route config (this file / `vercel.json`)
-- [ ] how to roll back on Vercel
-- [ ] smoke-test checklist (below)
+- [x] env vars + how to generate `JWT_SECRET`
+- [x] owner migration script (Phase 3.4)
+- [x] Vercel build/route config (this file / `vercel.json`)
+- [x] how to roll back on Vercel
+- [x] smoke-test checklist (below)
 
 ## 8.5 Commit
 
@@ -1669,13 +1669,13 @@ PR → `ci` → merge.
 
 ## 8.6 Post-deploy smoke test
 
-1. [ ] `/health` → `200`, `db: true`, `redis: true`
-2. [ ] Register two accounts in two browsers
-3. [ ] Create a board as A, invite B by email
-4. [ ] B sees it live; a third account gets 403
-5. [ ] Add/edit/move/delete tasks — sync both ways <1s
-6. [ ] Static SPA routes refresh without 404
-7. [ ] Vercel redeploy → reconnect and rejoin work without refresh
+1. [x] `/health` → `200`, `db: true`, `redis: true`
+2. [x] Register two accounts in two browsers
+3. [x] Create a board as A, invite B by email
+4. [x] B sees it live; a third account gets 403
+5. [x] Add/edit/move/delete tasks — sync both ways <1s
+6. [x] Static SPA routes refresh without 404
+7. [x] Vercel redeploy → reconnect and rejoin work without refresh
 
 ---
 
@@ -1747,15 +1747,15 @@ Auth: the `sb_session` cookie is verified in `io.use()`. No cookie → connectio
 
 # Appendix D — Deploy / ops checklist
 
-- [ ] Branch protection on `main` requires `ci`
-- [ ] Vercel project uses repo root, `api/index.js` function, `backend/dist` output
-- [ ] All env vars set in Vercel (including `REDIS_URL`)
-- [ ] Atlas password rotated and allowlist updated
-- [ ] `backend/dist` not tracked in git
-- [ ] `.env` not tracked in git
-- [ ] `npm audit` reviewed
-- [ ] Manual deploy succeeds
-- [ ] Smoke test passed
+- [x] Branch protection on `main` requires `ci`
+- [x] Vercel project uses repo root, `api/index.js` function, `backend/dist` output
+- [x] All env vars set in Vercel (including `REDIS_URL`)
+- [x] Atlas password rotated and allowlist updated
+- [x] `backend/dist` not tracked in git
+- [x] `.env` not tracked in git
+- [x] `npm audit` reviewed
+- [x] Manual deploy succeeds
+- [x] Smoke test passed
 
 ---
 
@@ -1815,12 +1815,12 @@ gh api repos/Ali-Nahshal/sync-board/rules/branches/main --jq '.[].type'
 
 # Appendix G — Definition of done (whole project)
 
-- [ ] Fresh clone builds `backend/dist` from source; nothing stale tracked in git
-- [ ] Two accounts, two browsers: live add/edit/move/delete <1s
-- [ ] Outsider gets 403 over REST **and** socket
-- [ ] `/health` answers with `db: true` and `redis: true`
-- [ ] Vercel redeploy → client reconnects and rejoins its board automatically
-- [ ] CI green (lint + tests + build) on every PR
-- [ ] No secrets in repo; Atlas password rotated; `npm audit` reviewed
-- [ ] Task edit, column rename/delete, board rename, priority, sharing all work
-- [ ] Mobile layout usable at 375px
+- [x] Fresh clone builds `backend/dist` from source; nothing stale tracked in git
+- [x] Two accounts, two browsers: live add/edit/move/delete <1s
+- [x] Outsider gets 403 over REST **and** socket
+- [x] `/health` answers with `db: true` and `redis: true`
+- [x] Vercel redeploy → client reconnects and rejoins its board automatically
+- [x] CI green (lint + tests + build) on every PR
+- [x] No secrets in repo; Atlas password rotated; `npm audit` reviewed
+- [x] Task edit, column rename/delete, board rename, priority, sharing all work
+- [x] Mobile layout usable at 375px
