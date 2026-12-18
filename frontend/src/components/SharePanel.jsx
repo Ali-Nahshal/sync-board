@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import boardService from "../services/boards";
 import { addToast } from "../store/toastSlice";
+import { toErrorMessage } from "../utils/errors";
 import ConfirmDialog from "./ConfirmDialog";
-
-const messageOf = (error, fallback) => error?.response?.data?.error ?? fallback;
 
 const roleStyles = {
   editor: "border-blue-500/30 bg-blue-500/10 text-blue-300",
@@ -32,7 +31,7 @@ const SharePanel = ({ boardId, onClose }) => {
         if (!cancelled) setMembers(data);
       })
       .catch((err) => {
-        if (!cancelled) setError(messageOf(err, "Could not load members."));
+        if (!cancelled) setError(toErrorMessage(err, "Could not load members."));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -60,7 +59,7 @@ const SharePanel = ({ boardId, onClose }) => {
       setRole("editor");
       dispatch(addToast("Person added to the board", "success"));
     } catch (err) {
-      setError(messageOf(err, "Could not invite that person."));
+      setError(toErrorMessage(err, "Could not invite that person."));
     } finally {
       setInviting(false);
     }
@@ -77,7 +76,7 @@ const SharePanel = ({ boardId, onClose }) => {
       dispatch(addToast("Access revoked", "success"));
     } catch (err) {
       dispatch(
-        addToast(messageOf(err, "Could not remove that member."), "error"),
+        addToast(toErrorMessage(err, "Could not remove that member."), "error"),
       );
     } finally {
       setRemoving(false);

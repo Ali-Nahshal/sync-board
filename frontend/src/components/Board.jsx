@@ -10,6 +10,7 @@ import {
   replaceBoard,
 } from "../store/boardSlice";
 import { addToast } from "../store/toastSlice";
+import { toErrorMessage } from "../utils/errors";
 import AddColumn from "./AddColumn";
 import Column from "./Column";
 import ConfirmDialog from "./ConfirmDialog";
@@ -17,8 +18,6 @@ import EditTask from "./EditTask";
 import SharePanel from "./SharePanel";
 
 const idOf = (value) => value?.id ?? value?._id;
-
-const messageOf = (error, fallback) => error?.response?.data?.error ?? fallback;
 
 const Board = ({ boardId }) => {
   const dispatch = useDispatch();
@@ -43,7 +42,7 @@ const Board = ({ boardId }) => {
       })
       .catch((err) => {
         if (cancelled) return;
-        setError(messageOf(err, "Could not load this board."));
+        setError(toErrorMessage(err, "Could not load this board."));
       });
 
     const join = () => {
@@ -109,7 +108,7 @@ const Board = ({ boardId }) => {
       );
       dispatch(replaceBoard(updated));
     } catch (err) {
-      dispatch(addToast(messageOf(err, "Could not rename the list."), "error"));
+      dispatch(addToast(toErrorMessage(err, "Could not rename the list."), "error"));
     }
   };
 
@@ -127,7 +126,7 @@ const Board = ({ boardId }) => {
       setRenaming(false);
     } catch (err) {
       dispatch(
-        addToast(messageOf(err, "Could not rename the board."), "error"),
+        addToast(toErrorMessage(err, "Could not rename the board."), "error"),
       );
       setRenaming(false);
     }
@@ -159,7 +158,7 @@ const Board = ({ boardId }) => {
         dispatch(addToast("Board deleted", "success"));
       }
     } catch (err) {
-      dispatch(addToast(messageOf(err, "That action failed."), "error"));
+      dispatch(addToast(toErrorMessage(err, "That action failed."), "error"));
     } finally {
       setBusy(false);
       setPending(null);
