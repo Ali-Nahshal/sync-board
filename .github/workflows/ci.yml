@@ -40,6 +40,8 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - name: Install backend dependencies
         run: npm ci
+      - name: Audit backend dependencies
+        run: npm audit --omit=dev --audit-level=high
       - name: Test backend
         run: npm test
 
@@ -57,6 +59,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install frontend dependencies
         run: npm ci
+      - name: Audit frontend dependencies
+        run: npm audit --audit-level=high
       - name: Lint frontend
         run: npm run lint
       - name: Test frontend
