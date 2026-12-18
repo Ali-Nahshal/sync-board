@@ -2,18 +2,19 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "fluid": true,
-  "installCommand": "",
-  "buildCommand": "npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci",
+  "installCommand": "npm --prefix frontend ci && npm --prefix backend ci",
+  "buildCommand": "npm --prefix frontend run build",
   "outputDirectory": "backend/dist",
   "functions": {
-    "server.js": {
+    "api/index.js": {
       "maxDuration": 300
     }
   },
   "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/server.js"
-    }
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/health", "destination": "/api" },
+    { "source": "/socket.io", "destination": "/api" },
+    { "source": "/socket.io/(.*)", "destination": "/api" },
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
