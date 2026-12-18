@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "framework": null,
+  "fluid": true,
+  "buildCommand": "npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci",
+  "installCommand": "",
+  "outputDirectory": "backend/dist",
+  "functions": {
+    "server.js": {
+      "maxDuration": 300
+    }
+  }
+}

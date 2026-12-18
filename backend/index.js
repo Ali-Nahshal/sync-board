@@ -1,23 +1,24 @@
 const http = require("http");
 const { Server } = require("socket.io");
+
 const app = require("./app");
 const config = require("./utils/config");
 const { connectDB, disconnectDB } = require("./db");
 const { registerSocketHandlers } = require("./socket");
+const { attachRealtimeBus } = require("./realtime/bus");
 const logger = require("./utils/logger");
 
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: config.CLIENT_ORIGIN
-      ? [config.CLIENT_ORIGIN]
-      : ["http://localhost:5173", "http://localhost:3001"],
+    origin: config.allowedOrigins,
     credentials: true,
   },
 });
 
 app.set("io", io);
 registerSocketHandlers(io);
+attachRealtimeBus(io);
 
 (async () => {
   await connectDB();

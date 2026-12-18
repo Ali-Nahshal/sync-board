@@ -1,20 +1,25 @@
-# Deploy / Runbook (Render Free)
+# Deploy / Runbook (Vercel)
 
-Sync Board runs as **one** Render web service: Express serves the built React app from `backend/dist`, the JSON API under `/api`, Socket.io on the same origin, and `/health` for checks.
+Sync Board runs as one Vercel project:
+
+- Vite builds `frontend` into `backend/dist`
+- `server.js` exports the Express + Socket.io HTTP server
+- `/api/*` and `/socket.io/*` run on Vercel Functions with Fluid compute
+- Redis pub/sub fans board events out across Function instances
 
 ## Environment variables
 
-Set these in the Render service (do **not** commit real values):
+Set these in Vercel:
 
-| Key             | Value                                                               |
-| --------------- | ------------------------------------------------------------------- |
-| `NODE_VERSION`  | `22`                                                                |
-| `NODE_ENV`      | `production`                                                        |
-| `MONGODB_URI`   | MongoDB Atlas connection string (rotated password)                  |
-| `JWT_SECRET`    | 48-byte hex secret (generate below)                                 |
-| `CLIENT_ORIGIN` | `https://<your-app>.onrender.com` (exact origin, no trailing slash) |
+| Key             | Value                                                 |
+| --------------- | ----------------------------------------------------- |
+| `NODE_ENV`      | `production`                                          |
+| `MONGODB_URI`   | MongoDB Atlas connection string with rotated password |
+| `JWT_SECRET`    | 48-byte hex secret                                    |
+| `CLIENT_ORIGIN` | `https://<your-app>.vercel.app`                       |
+| `REDIS_URL`     | Upstash Redis connection string                       |
 
-`PORT` is provided by Render — do not set it.
+Do not set `PORT`.
 
 Generate `JWT_SECRET`:
 
