@@ -619,7 +619,7 @@ Push → PR → wait for `ci` → merge → delete branch → sync `main`.
 | Output Directory | `backend/dist`                                                   |
 | `NODE_ENV`       | `production`                                                     |
 | `JWT_SECRET`     | 48-byte hex                                                      |
-| `CLIENT_ORIGIN`  | `https://<your-app>.vercel.app`                                  |
+| `CLIENT_ORIGIN`  | `https://sync-board-kanban.vercel.app`                           |
 | `MONGODB_URI`    | existing Atlas URI (rotate password)                             |
 | `REDIS_URL`      | Redis connection string (required in production for realtime)    |
 
@@ -1631,7 +1631,7 @@ Set in Vercel (Project → Settings → Environment Variables):
 - [ ] `NODE_ENV=production`
 - [ ] `MONGODB_URI` (Atlas, rotated password)
 - [ ] `JWT_SECRET` (48-byte hex)
-- [ ] `CLIENT_ORIGIN=https://<your-app>.vercel.app`
+- [ ] `CLIENT_ORIGIN=https://sync-board-kanban.vercel.app`
 - [ ] `REDIS_URL` (Upstash/Redis connection string; required in production for realtime fan-out)
 
 Generate `JWT_SECRET`:
@@ -1687,7 +1687,7 @@ PR → `ci` → merge.
 | `PORT`          | `3001`                  | not set (functions)             |
 | `MONGODB_URI`   | Atlas/local URI         | Atlas URI (rotated)             |
 | `JWT_SECRET`    | 48-byte hex             | 48-byte hex                     |
-| `CLIENT_ORIGIN` | `http://localhost:5173` | `https://<your-app>.vercel.app` |
+| `CLIENT_ORIGIN` | `http://localhost:5173` | `https://sync-board-kanban.vercel.app` |
 | `REDIS_URL`     | optional                | required in production          |
 | `NODE_VERSION`  | —                       | `22`                            |
 
