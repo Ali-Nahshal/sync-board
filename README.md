@@ -22,8 +22,9 @@ A real-time collaborative Kanban board (MERN + Socket.io) with cookie-based auth
 
 ```text
 sync-board/
+  api/                Vercel Function entry (Express + Socket.io handler)
   frontend/           React app (Vite)
-  backend/            Express API + Socket.io + serves frontend build
+  backend/            Express API + Socket.io app
     controllers/      auth + board routes
     models/           User, Board
     middleware/       auth + board access
@@ -31,6 +32,6 @@ sync-board/
     socket/           socket auth/rooms/handlers
     tests/            Vitest backend tests
   .github/workflows/  CI (lint, test, build)
-  render.yaml         Render blueprint/reference
+  vercel.json         Vercel build + routing config
   DEPLOY.md           Deploy/runbook
 ```

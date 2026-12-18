@@ -4,7 +4,7 @@ Single source of truth for hardening + deploying this project. If it isn't writt
 
 - **Repo:** `https://github.com/Ali-Nahshal/sync-board`
 - **Stack:** React 19 + Vite + Redux + Tailwind v4 + Socket.io / Express + Mongoose + Socket.io
-- **Target hosting:** Render **Free** web service + external keep-alive ping
+- **Target hosting:** Vercel (Node Serverless Function + static SPA)
 - **Last updated:** 2026-12-13
 - **Start from:** `main` @ `221cdf9`
 
@@ -44,21 +44,21 @@ git config --global pull.ff only
 | ----- | ---------------------- | -------------------------------------------------------------------------------- | ---------------- |
 | 0     | `chore/ci`             | GitHub Actions CI + PR gate                                                      | ✅ done & merged |
 | 0.5   | —                      | Protect `main` (required `ci` check)                                             | ✅ done & merged |
-| 1     | `chore/build-pipeline` | Build into backend, `/health`, env validation, same-origin socket, Render config | ✅ done & merged |
+| 1     | `chore/build-pipeline` | Build into backend, `/health`, env validation, same-origin socket, Vercel config | ✅ done & merged |
 | 2     | `feat/auth-backend`    | Users + cookie JWT + register/login/me                                           | ✅ done & merged |
 | 3     | `feat/board-access`    | Board owner/members + authorization                                              | ✅ done & merged |
 | 4     | `fix/realtime`         | Socket auth, rooms, broadcasts, reconnect                                        | ✅ done & merged |
 | 5     | `feat/security`        | Zod validation, headers, rate limits, origin check                               | ✅ done & merged |
 | 6     | `feat/ui-complete`     | Login/register, routing, task edit, priority, sharing, UX                        | ✅ done & merged |
 | 7     | `test/coverage`        | Backend + frontend tests, CI test jobs                                           | ✅ done & merged |
-| 8     | `docs/launch`          | Render settings, env vars, keep-alive, runbook, smoke test                       | ⬜               |
+| 8     | `docs/launch`          | Vercel settings, env vars, runbook, smoke test                                   | ⬜               |
 
 **Current state facts (verified):**
 
 - You are on `main`, clean, at `221cdf9`.
 - `.github/workflows/ci.yml` exists and passes (checks: `backend`, `frontend`, `ci`).
 - `main` is **not protected** (GitHub API returns 404). Anyone can push to it right now.
-- Phase 1 files (`render.yaml`, `backend/db.js`, `backend/socket/`, etc.) do **not** exist yet.
+- Phase 1 files (`vercel.json`, `backend/db.js`, `backend/socket/`, etc.) do **not** exist yet.
 
 ---
 
@@ -69,7 +69,7 @@ git config --global pull.ff only
 - **Use `npm ci` in CI**, not `npm install`.
 - **Every phase must leave the app working** (build + run locally) before the PR.
 - **Commit the lockfile** whenever dependencies change.
-- **Never create a second Render free web service** — 750 free instance-hours/month is enough for exactly one.
+- **Never create a second Vercel project for this app** — one project serves both the SPA and the API function.
 - **Rotate the Atlas password** before going live (the current one has been exposed).
 
 ---
@@ -84,11 +84,11 @@ These are the real bugs; the phases exist to eliminate them.
 | 2   | Socket CORS pinned to `http://localhost:5173`                                     | `backend/index.js:13`                   | Phase 1      |
 | 3   | No `/health` endpoint                                                             | —                                       | Phase 1      |
 | 4   | `backend/dist` committed, stale, contains orphaned assets                         | `backend/dist/*`                        | Phase 1      |
-| 5   | Build is manual; no frontend build in deploy path                                 | `backend/package.json`, Render          | Phase 1      |
+| 5   | Build is manual; no frontend build in deploy path                                 | `backend/package.json`, Vercel          | Phase 1      |
 | 6   | Adding a task doesn't update UI unless the socket works                           | `AddTask.jsx:13`                        | Phases 1 + 4 |
 | 7   | Task delete never syncs (`task_deleted` has no server handler)                    | `Board.jsx:61`, `controllers/boards.js` | Phase 4      |
 | 8   | Switching boards never leaves the old socket room                                 | `Board.jsx:28`                          | Phases 1 + 4 |
-| 9   | No room re-join after reconnect (Render sleep/restart)                            | `Board.jsx:28-31`                       | Phases 1 + 4 |
+| 9   | No room re-join after reconnect (Vercel function restart)                        | `Board.jsx:28-31`                       | Phases 1 + 4 |
 | 10  | Board/column create & board delete not broadcast                                  | `controllers/boards.js`                 | Phase 3/4    |
 | 11  | `PUT /api/boards/:id` unvalidated, can wipe columns                               | `controllers/boards.js:76`              | Phase 3/5    |
 | 12  | No task edit, no column rename/delete, no board rename                            | frontend                                | Phase 6      |
@@ -166,7 +166,7 @@ git pull --ff-only
 git switch -c chore/build-pipeline
 ```
 
-Goal: source builds the frontend into `backend/dist`, Express serves it with an absolute path, `/health` exists, env is validated, the socket uses the same origin, and Render is configured. **No auth yet.**
+Goal: source builds the frontend into `backend/dist`, Express serves it with an absolute path, `/health` exists, env is validated, the socket uses the same origin, and Vercel is configured. **No auth yet.**
 
 ## 1.1 Dependencies
 
@@ -494,7 +494,13 @@ New file `frontend/src/services/socket.js`:
 ```js
 import { io } from "socket.io-client";
 
-const socket = io({ withCredentials: true, autoConnect: false });
+const socket = io({
+  withCredentials: true,
+  autoConnect: false,
+  // Vercel Functions upgrade WebSockets directly; long-polling sessions do not
+  // survive cold starts / multiple function instances.
+  transports: ["websocket"],
+});
 export default socket;
 ```
 
@@ -526,33 +532,33 @@ useEffect(() => {
 }, [boardId, dispatch]);
 ```
 
-## 1.12 `render.yaml` (new)
+## 1.12 `vercel.json` (new)
 
-```yaml
-services:
-  - type: web
-    name: sync-board
-    runtime: node
-    plan: free
-    branch: main
-    buildCommand: npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci
-    startCommand: npm --prefix backend start
-    healthCheckPath: /health
-    autoDeploy: true
-    envVars:
-      - key: NODE_VERSION
-        value: "22"
-      - key: NODE_ENV
-        value: production
-      - key: MONGODB_URI
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: CLIENT_ORIGIN
-        sync: false
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "fluid": true,
+  "installCommand": "npm --prefix frontend ci && npm --prefix backend ci",
+  "buildCommand": "npm --prefix frontend run build",
+  "outputDirectory": "backend/dist",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 300
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/health", "destination": "/api" },
+    { "source": "/socket.io", "destination": "/api" },
+    { "source": "/socket.io/(.*)", "destination": "/api" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
 ```
 
-> **Do not apply this as a new Render Blueprint if you already have a service** — update the existing service manually (see 1.15). Two free services will exhaust the 750-hour allowance.
+> The function pattern must match a file under `api/` (`api/index.js`). A root `server.js` pattern causes `unused_function` and fails the build.
+> `api/index.js` exports the HTTP server (not an Express app) so Socket.IO can handle WebSocket upgrades.
 
 - [ ] File created
 
@@ -596,32 +602,32 @@ git commit -m "chore: build frontend into backend/dist"
 git add frontend/src/services/socket.js frontend/src/components/Board.jsx
 git commit -m "fix(realtime): use same-origin socket"
 
-git add render.yaml
-git commit -m "chore: add render blueprint"
+git add vercel.json
+git commit -m "chore: add Vercel config"
 ```
 
 Push → PR → wait for `ci` → merge → delete branch → sync `main`.
 
-## 1.15 Update the existing Render service (after merge)
+## 1.15 Update the Vercel project (after merge)
 
-| Setting           | Value                                                                                    |
-| ----------------- | ---------------------------------------------------------------------------------------- |
-| Root Directory    | **empty / repo root** (if it was `backend`, build will fail)                             |
-| Build Command     | `npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci` |
-| Start Command     | `npm --prefix backend start`                                                             |
-| Health Check Path | `/health`                                                                                |
-| Auto-Deploy       | Yes                                                                                      |
-| `NODE_VERSION`    | `22`                                                                                     |
-| `NODE_ENV`        | `production`                                                                             |
-| `JWT_SECRET`      | 48-byte hex                                                                              |
-| `CLIENT_ORIGIN`   | `https://<your-app>.onrender.com`                                                        |
-| `MONGODB_URI`     | existing Atlas URI (rotate password)                                                     |
+| Setting          | Value                                                            |
+| ---------------- | ---------------------------------------------------------------- |
+| Root Directory   | **empty / repo root** (if it was `backend`, build will fail)     |
+| Framework Preset | **Other**                                                        |
+| Build Command    | `npm --prefix frontend run build`                                |
+| Install Command  | `npm --prefix frontend ci && npm --prefix backend ci`            |
+| Output Directory | `backend/dist`                                                   |
+| `NODE_ENV`       | `production`                                                     |
+| `JWT_SECRET`     | 48-byte hex                                                      |
+| `CLIENT_ORIGIN`  | `https://<your-app>.vercel.app`                                  |
+| `MONGODB_URI`    | existing Atlas URI (rotate password)                             |
+| `REDIS_URL`      | Redis connection string (required in production for realtime)    |
 
 - [ ] Settings updated
 - [ ] Manual deploy succeeds
-- [ ] `/health` on Render returns 200
+- [ ] `/health` on Vercel returns 200
 - [ ] Two tabs sync in production
-- [ ] DevTools shows the socket on the onrender domain, not localhost
+- [ ] DevTools shows the socket on the Vercel domain, not localhost
 
 **Phase 1 done.** Do not start Phase 2 until production works.
 
@@ -1595,7 +1601,7 @@ PR → `ci` → merge.
 
 ---
 
-# Phase 8 — Launch + keep-alive ⬜
+# Phase 8 — Launch on Vercel ⬜
 
 **Branch:** `docs/launch`
 
@@ -1605,85 +1611,85 @@ git pull --ff-only
 git switch -c docs/launch
 ```
 
-## 8.1 Render final settings (existing service)
+## 8.1 Vercel project settings
 
-- [ ] Root Directory: empty (repo root)
-- [ ] Build: `npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci`
-- [ ] Start: `npm --prefix backend start`
-- [ ] Health Check Path: `/health`
-- [ ] Instance: Free
-- [ ] Auto-Deploy: Yes
+- [ ] Framework Preset: **Other**
+- [ ] Root Directory: **repo root** (leave empty)
+- [ ] Build Command: `npm --prefix frontend run build`
+- [ ] Install Command: `npm --prefix frontend ci && npm --prefix backend ci`
+- [ ] Output Directory: `backend/dist`
+- [ ] `api/index.js` is the only Serverless Function entry (do not point functions at root `server.js`)
+- [ ] Fluid compute is enabled (`"fluid": true`) so Socket.IO WebSocket upgrades work
+- [ ] Function timeout is `maxDuration: 300`
 
-Env vars:
+`vercel.json` in the repo already contains these settings plus rewrites that send only `/api/*`, `/health`, and `/socket.io` paths to the function; all other paths are served from `backend/dist/index.html`. `api/index.js` exports the HTTP server with Socket.IO attached, and the client uses WebSocket-only transport.
 
-- [ ] `NODE_VERSION=22`
+## 8.2 Environment variables
+
+Set in Vercel (Project → Settings → Environment Variables):
+
 - [ ] `NODE_ENV=production`
 - [ ] `MONGODB_URI` (Atlas, rotated password)
 - [ ] `JWT_SECRET` (48-byte hex)
-- [ ] `CLIENT_ORIGIN=https://<your-app>.onrender.com`
+- [ ] `CLIENT_ORIGIN=https://<your-app>.vercel.app`
+- [ ] `REDIS_URL` (Upstash/Redis connection string; required in production for realtime fan-out)
 
-## 8.2 Atlas
+Generate `JWT_SECRET`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+## 8.3 Atlas
 
 - [ ] Rotate the DB password
-- [ ] Network access allows Render (`0.0.0.0/0` is the practical free-tier choice)
+- [ ] Network access allows Vercel (`0.0.0.0/0` is the practical free-tier choice)
 - [ ] Confirm the DB user's roles
 
-## 8.3 Keep-alive (this is what stops the 15-minute sleep)
-
-Why it sleeps: Render Free spins down after **15 minutes without inbound HTTP or WebSocket traffic**. An open tab sends Socket.io heartbeats (25s), which keeps it awake — but idle means sleep, then a ~1-minute cold start.
-
-- [ ] Create a free **UptimeRobot** monitor (or `cron-job.org` job)
-- [ ] URL: `https://<your-app>.onrender.com/health`
-- [ ] Interval: **5 minutes** (UptimeRobot) or **10 minutes** (cron-job.org)
-- [ ] Alerts enabled
-
-Rules:
-
-- Interval must be **< 15 minutes**.
-- 24/7 uptime uses ~720–744 of **750 free instance-hours/month** → this must be your **only** free web service, or Render suspends all free services until next month.
-- Render doesn't officially endorse keep-alive pings; if they object, upgrading this one service to **Starter ($7/mo)** is the supported fix.
-
-## 8.4 `DEPLOY.md` (new)
+## 8.4 `DEPLOY.md`
 
 Document:
 
 - [ ] env vars + how to generate `JWT_SECRET`
 - [ ] owner migration script (Phase 3.4)
-- [ ] keep-alive URL + interval + 750-hour rule
-- [ ] how to roll back on Render
+- [ ] Vercel build/route config (this file / `vercel.json`)
+- [ ] how to roll back on Vercel
 - [ ] smoke-test checklist (below)
 
 ## 8.5 Commit
 
 ```bash
-git add DEPLOY.md render.yaml
-git commit -m "docs: add deployment runbook"
+git add DEPLOY.md README.md AGENTS.md vercel.json api backend/server.js backend/index.js
+git commit -m "fix(deploy): add Vercel function entry and routing"
+git add render.yaml server.js -u
+git commit -m "chore: remove Render and root server config"
 ```
 
 PR → `ci` → merge.
 
 ## 8.6 Post-deploy smoke test
 
-1. [ ] `/health` → `200`, `db: true`
+1. [ ] `/health` → `200`, `db: true`, `redis: true`
 2. [ ] Register two accounts in two browsers
 3. [ ] Create a board as A, invite B by email
 4. [ ] B sees it live; a third account gets 403
 5. [ ] Add/edit/move/delete tasks — sync both ways <1s
-6. [ ] Close both tabs, wait 20 minutes, open the app → instant load, no Render loading page
-7. [ ] Manual Render restart → reconnect and rejoin work without refresh
+6. [ ] Static SPA routes refresh without 404
+7. [ ] Vercel redeploy → reconnect and rejoin work without refresh
 
 ---
 
 # Appendix A — Environment variables
 
-| Key             | Local                   | Render                         |
-| --------------- | ----------------------- | ------------------------------ |
-| `NODE_ENV`      | `development`           | `production`                   |
-| `PORT`          | `3001`                  | provided by Render (don't set) |
-| `MONGODB_URI`   | Atlas/local URI         | Atlas URI (rotated)            |
-| `JWT_SECRET`    | 48-byte hex             | 48-byte hex                    |
-| `CLIENT_ORIGIN` | `http://localhost:5173` | `https://<app>.onrender.com`   |
-| `NODE_VERSION`  | —                       | `22`                           |
+| Key             | Local                   | Vercel                          |
+| --------------- | ----------------------- | ------------------------------- |
+| `NODE_ENV`      | `development`           | `production`                    |
+| `PORT`          | `3001`                  | not set (functions)             |
+| `MONGODB_URI`   | Atlas/local URI         | Atlas URI (rotated)             |
+| `JWT_SECRET`    | 48-byte hex             | 48-byte hex                     |
+| `CLIENT_ORIGIN` | `http://localhost:5173` | `https://<your-app>.vercel.app` |
+| `REDIS_URL`     | optional                | required in production          |
+| `NODE_VERSION`  | —                       | `22`                            |
 
 Generate a secret:
 
@@ -1742,11 +1748,9 @@ Auth: the `sb_session` cookie is verified in `io.use()`. No cookie → connectio
 # Appendix D — Deploy / ops checklist
 
 - [ ] Branch protection on `main` requires `ci`
-- [ ] Render service points at repo root, health check `/health`
-- [ ] All env vars set in Render
+- [ ] Vercel project uses repo root, `api/index.js` function, `backend/dist` output
+- [ ] All env vars set in Vercel (including `REDIS_URL`)
 - [ ] Atlas password rotated and allowlist updated
-- [ ] Keep-alive monitor every 5–10 minutes
-- [ ] Only one Render free web service exists
 - [ ] `backend/dist` not tracked in git
 - [ ] `.env` not tracked in git
 - [ ] `npm audit` reviewed
@@ -1757,9 +1761,8 @@ Auth: the `sb_session` cookie is verified in `io.use()`. No cookie → connectio
 
 # Appendix E — Gotchas / things that will bite
 
-- **Root Directory mismatch:** if Render's Root Directory is `backend`, `npm --prefix frontend …` cannot find the frontend. Set it to the repo root.
-- **Double deploys:** Render auto-deploy + a CI deploy hook = two deploys per merge. Use one. This plan uses Render auto-deploy (no deploy job in CI).
-- **750 hours:** one free web service only. Pinging 24/7 uses almost all of it.
+- **Root Directory mismatch:** Vercel Root Directory must be the repo root (leave empty), or `npm --prefix frontend …` cannot find the frontend.
+- **Function pattern:** `functions` in `vercel.json` must point to `api/index.js`; a root `server.js` pattern fails with `unused_function`.
 - **Cookie `secure`:** must be `false` in dev (HTTP) and `true` in production (HTTPS). The config does this via `NODE_ENV`.
 - **Same-origin socket:** `io()` with no URL. Never hardcode a host. Vite proxies `/socket.io` in dev.
 - **Room names:** always `board:<id>`. If the socket joins `boardId` but HTTP emits to `board:<id>`, realtime silently stops.
@@ -1767,9 +1770,9 @@ Auth: the `sb_session` cookie is verified in `io.use()`. No cookie → connectio
 - **Lockfiles:** `npm ci` fails if `package-lock.json` doesn't match `package.json`. Run `npm install` locally and commit the lock.
 - **Task delete:** the old `task_deleted` client emit is a phantom — remove it; the server broadcasts after the HTTP delete.
 - **Switching boards:** must leave the previous room (the client now does via cleanup + `leave_board`).
-- **Reconnect:** re-join on the socket `connect` event; Render restarts/sleeps, and rooms are lost.
-- **Express middleware order:** routes are mounted in `app.js`; `app.set("io", io)` is done in `index.js`. Controllers must use `req.app.get("io")`, not `req.io`.
-- **SPA fallback:** `app.get("*")` must come after `/api` and static; it ignores non-HTML requests so missing assets return 404 instead of HTML.
+- **Reconnect:** re-join on the socket `connect` event; Vercel function cold starts lose rooms.
+- **Express middleware order:** routes are mounted in `app.js`; `app.set("io", io)` is done in the function entry (`api/index.js`) and local `index.js`. Controllers publish through the realtime bus, not `req.io`.
+- **SPA fallback:** `vercel.json` rewrites all non-API paths to `/index.html`; `backend/app.js` also has an Express fallback for local/dev use.
 
 ---
 
@@ -1815,8 +1818,8 @@ gh api repos/Ali-Nahshal/sync-board/rules/branches/main --jq '.[].type'
 - [ ] Fresh clone builds `backend/dist` from source; nothing stale tracked in git
 - [ ] Two accounts, two browsers: live add/edit/move/delete <1s
 - [ ] Outsider gets 403 over REST **and** socket
-- [ ] 20 minutes idle → `/health` answers instantly, no cold-start page
-- [ ] Render restart → client reconnects and rejoins its board automatically
+- [ ] `/health` answers with `db: true` and `redis: true`
+- [ ] Vercel redeploy → client reconnects and rejoins its board automatically
 - [ ] CI green (lint + tests + build) on every PR
 - [ ] No secrets in repo; Atlas password rotated; `npm audit` reviewed
 - [ ] Task edit, column rename/delete, board rename, priority, sharing all work
