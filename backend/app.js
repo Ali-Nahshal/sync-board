@@ -9,15 +9,15 @@ const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
 const { rateLimit } = require("express-rate-limit");
 const config = require("./utils/config");
+const { connectDB } = require("./db");
+const { redisHealthy } = require("./realtime/bus");
 const middleware = require("./utils/middleware");
 
 const app = express();
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
 
-const allowedOrigins = config.CLIENT_ORIGIN
-  ? [config.CLIENT_ORIGIN]
-  : ["http://localhost:5173", "http://localhost:3001"];
+const allowedOrigins = config.allowedOrigins;
 
 app.use(
   helmet({
@@ -34,9 +34,22 @@ app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
 app.use(middleware.requestLogger);
+app.use(async (req, _res, next) => {
+  if (req.path === "/health" || req.path.startsWith("/api")) {
+    await connectDB();
+  }
+  next();
+});
 
 app.get("/health", (_req, res) => {
-  res.json({ ok: true, db: mongoose.connection.readyState === 1 });
+  const db = mongoose.connection.readyState === 1;
+  const redis = redisHealthy();
+
+  res.status(db && redis ? 200 : 503).json({
+    ok: db && redis,
+    db,
+    redis,
+  });
 });
 
 // --- Rate limits (API only; /health and static assets are not counted) ---
@@ -71,7 +84,7 @@ app.use((req, res, next) => {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
 
   const origin = req.get("origin");
-  if (origin && config.CLIENT_ORIGIN && origin !== config.CLIENT_ORIGIN) {
+  if (origin && !allowedOrigins.includes(origin)) {
     return res.status(403).json({ error: "bad origin" });
   }
   next();

@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const { parseCookie } = require("cookie");
 const config = require("../utils/config");
 const Board = require("../models/board");
+const { publish: defaultPublish } = require("../realtime/bus");
 
 function userIdFromSocket(socket) {
   const raw = socket.handshake.headers.cookie;
@@ -27,7 +28,7 @@ async function getAccess(boardId, userId) {
   return { board, canWrite: isOwner || member?.role === "editor" };
 }
 
-function registerSocketHandlers(io) {
+function registerSocketHandlers(io, publish = defaultPublish) {
   io.use((socket, next) => {
     const userId = userIdFromSocket(socket);
     if (!userId) return next(new Error("unauthorized"));
@@ -86,7 +87,13 @@ function registerSocketHandlers(io) {
 
         await board.save();
         const json = board.toJSON();
-        io.to(`board:${boardId}`).emit("board_updated", json);
+
+        await publish({
+          room: `board:${boardId}`,
+          event: "board_updated",
+          payload: json,
+        });
+
         ack?.({ ok: true, board: json });
       } catch {
         ack?.({ error: "move failed" });

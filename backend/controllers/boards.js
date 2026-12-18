@@ -5,9 +5,14 @@ const { requireAuth } = require("../middleware/auth");
 const { requireBoardAccess } = require("../middleware/boardAccess");
 const { validate } = require("../middleware/validate");
 const schemas = require("../schemas");
+const { publish } = require("../realtime/bus");
 
 const broadcast = (req, board) =>
-  req.app.get("io")?.to(`board:${board.id}`).emit("board_updated", board);
+  publish({
+    room: `board:${board.id}`,
+    event: "board_updated",
+    payload: board,
+  });
 
 const findColumn = (board, columnId) => {
   const column = board.columns.id(columnId);
@@ -58,7 +63,7 @@ boardsRouter.patch(
     if (!title) return res.status(400).json({ error: "title missing" });
     req.board.title = title;
     await req.board.save();
-    broadcast(req, req.board);
+    await broadcast(req, req.board);
     res.json(req.board);
   },
 );
@@ -67,7 +72,13 @@ boardsRouter.patch(
 boardsRouter.delete("/:id", requireBoardAccess("owner"), async (req, res) => {
   const id = req.board.id;
   await req.board.deleteOne();
-  req.app.get("io")?.to(`board:${id}`).emit("board_deleted", id);
+
+  await publish({
+    room: `board:${id}`,
+    event: "board_deleted",
+    payload: id,
+  });
+
   res.status(204).end();
 });
 
@@ -82,7 +93,7 @@ boardsRouter.post(
 
     req.board.columns.push({ title, tasks: [] });
     await req.board.save();
-    broadcast(req, req.board);
+    await broadcast(req, req.board);
     res.status(201).json(req.board.columns[req.board.columns.length - 1]);
   },
 );
@@ -100,7 +111,7 @@ boardsRouter.patch(
 
     column.title = req.body.title;
     await req.board.save();
-    broadcast(req, req.board);
+    await broadcast(req, req.board);
     res.json(req.board);
   },
 );
@@ -116,7 +127,7 @@ boardsRouter.delete(
 
     column.deleteOne();
     await req.board.save();
-    broadcast(req, req.board);
+    await broadcast(req, req.board);
     res.status(204).end();
   },
 );
@@ -134,7 +145,7 @@ boardsRouter.post(
 
     column.tasks.push({ content, priority });
     await req.board.save();
-    broadcast(req, req.board);
+    await broadcast(req, req.board);
     res.status(201).json(req.board);
   },
 );
@@ -155,7 +166,7 @@ boardsRouter.patch(
     if (req.body.priority) task.priority = req.body.priority;
 
     await req.board.save();
-    broadcast(req, req.board);
+    await broadcast(req, req.board);
     res.json(req.board);
   },
 );
@@ -173,7 +184,7 @@ boardsRouter.delete(
 
     task.deleteOne();
     await req.board.save();
-    broadcast(req, req.board);
+    await broadcast(req, req.board);
     res.status(204).end();
   },
 );
@@ -221,12 +232,16 @@ boardsRouter.post(
     const role = req.body.role === "viewer" ? "viewer" : "editor";
     req.board.members.push({ user: user._id, role });
     await req.board.save();
-    broadcast(req, req.board);
+    await broadcast(req, req.board);
 
-    req.app.get("io")?.to(`user:${uid}`).emit("membership_changed", {
-      boardId: req.board.id,
-      title: req.board.title,
-      action: "added",
+    await publish({
+      room: `user:${uid}`,
+      event: "membership_changed",
+      payload: {
+        boardId: req.board.id,
+        title: req.board.title,
+        action: "added",
+      },
     });
 
     res.status(201).json(req.board);
@@ -242,16 +257,26 @@ boardsRouter.delete(
       (m) => m.user.toString() !== req.params.userId,
     );
     await req.board.save();
-    broadcast(req, req.board);
+    await broadcast(req, req.board);
 
-    const io = req.app.get("io");
     const userId = req.params.userId;
 
-    io?.in(`user:${userId}`).socketsLeave(`board:${req.board.id}`);
-    io?.to(`user:${userId}`).emit("membership_changed", {
-      boardId: req.board.id,
-      title: req.board.title,
-      action: "removed",
+    await publish({
+      room: `user:${userId}`,
+      event: "board_revoke",
+      payload: {
+        boardId: req.board.id,
+      },
+    });
+
+    await publish({
+      room: `user:${userId}`,
+      event: "membership_changed",
+      payload: {
+        boardId: req.board.id,
+        title: req.board.title,
+        action: "removed",
+      },
     });
 
     res.status(204).end();

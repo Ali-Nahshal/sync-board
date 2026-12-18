@@ -4,6 +4,7 @@ const { io: ioc } = require("socket.io-client");
 const app = require("../app");
 const { registerSocketHandlers } = require("../socket");
 const { register, withIp } = require("./helpers");
+const { attachRealtimeBus } = require("../realtime/bus");
 
 const idOf = (doc) => doc?.id ?? doc?._id?.toString();
 
@@ -22,6 +23,7 @@ const startServer = () =>
     });
     app.set("io", io);
     registerSocketHandlers(io);
+    attachRealtimeBus(io);
     httpServer.listen(0, "127.0.0.1", () => {
       const { port } = httpServer.address();
       resolve({

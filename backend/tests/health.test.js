@@ -6,6 +6,6 @@ describe("health", () => {
     const res = await request(app).get("/health");
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ok: true, db: true });
+    expect(res.body).toEqual({ ok: true, db: true, redis: true });
   });
 });
