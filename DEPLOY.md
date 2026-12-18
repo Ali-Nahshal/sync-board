@@ -9,6 +9,10 @@ Sync Board runs as one Vercel project:
 - The browser client is configured with `transports: ["websocket"]`; Socket.IO long-polling is not reliable across Vercel Function instances.
 - Redis pub/sub fans board events out across Function instances (`backend/realtime/bus.js`). `REDIS_URL` is required in production.
 
+Production URL: `https://sync-board-kanban.vercel.app`.
+
+`https://sync-board.vercel.app` is a different project and must not be used as `CLIENT_ORIGIN` for this app.
+
 ## Project settings
 
 | Setting          | Value                                                 |
@@ -31,10 +35,12 @@ Set these in Vercel (Project → Settings → Environment Variables):
 | `NODE_ENV`      | `production`                                          |
 | `MONGODB_URI`   | MongoDB Atlas connection string with rotated password |
 | `JWT_SECRET`    | 48-byte hex secret                                    |
-| `CLIENT_ORIGIN` | `https://<your-app>.vercel.app`                       |
+| `CLIENT_ORIGIN` | `https://sync-board-kanban.vercel.app`                |
 | `REDIS_URL`     | Redis connection string (required in production)     |
 
 Do not set `PORT`.
+
+Each variable must be enabled for **Production**. Vercel snapshots environment variables at deploy time, so changing or adding a variable requires a fresh Production deployment before it takes effect.
 
 Generate `JWT_SECRET`:
 
@@ -64,6 +70,23 @@ Vercel dashboard → Deployments → find the last green deployment → **Promot
 Redeploying `main` always builds from source; nothing in `backend/dist` is committed.
 
 ## Smoke test
+
+Run the automated checks first:
+
+```bash
+curl -H "Accept: application/json" https://sync-board-kanban.vercel.app/health
+# expected: 200 {"ok":true,"db":true,"redis":true}
+
+curl -i -H "Accept: application/json" https://sync-board-kanban.vercel.app/api/auth/me
+# expected: 401, not 500
+
+curl -o NUL -w "%{http_code} %{content_type}\n" -H "Accept: text/html" https://sync-board-kanban.vercel.app/boards/test123
+# expected: 200 text/html
+```
+
+An unauthenticated Socket.IO connection must be rejected with `unauthorized`.
+
+Then run the browser checks:
 
 1. `/health` → `200` with `db: true`, `redis: true`.
 2. Register two accounts in two browsers.
